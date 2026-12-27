@@ -1,12 +1,12 @@
 # sample-overlay-voice · 语音 HUD
 
-仅置顶浮层（`overlay`）的语音 HUD 样例：订阅本地语音与客户端生命周期事件，显示语音连接状态、当前频道与成员；用 KV 保存显示偏好并在多个 HUD 实例间同步；通过全局热键切换紧凑/展开；可选在语音断开时发送通知。不调用平台 API、不直连网络、不接触 token。
+仅置顶浮层（`overlay`）的语音 HUD 样例：**透明窗口 + 圆角半透明卡片**，订阅本地语音与客户端生命周期事件，显示语音连接状态、当前频道与成员；用 KV 保存显示偏好并在多个 HUD 实例间同步；通过全局热键切换紧凑/展开；可选在语音断开时发送通知。不调用平台 API、不直连网络、不接触 token。
 
 | 项目 | 值 |
 |---|---|
 | 插件 ID / 版本 | `official.sample-overlay-voice` / `1.0.0` |
-| 驻留区 | 仅 `overlay`（id `hud`，标题「语音 HUD」，多开 + 置顶 + 默认点击穿透） |
-| 适合学习 | 事件驱动 UI、`events.getContext` + 订阅、KV 多实例同步、热键、点击穿透下的交互降级、可选通知 |
+| 驻留区 | 仅 `overlay`（id `hud`，标题「语音 HUD」，多开 + 置顶 + 默认点击穿透 + `transparent: true` 透明窗口） |
+| 适合学习 | 事件驱动 UI、`events.getContext` + 订阅、KV 多实例同步、热键、点击穿透下的交互降级、透明 HUD 背景、可选通知 |
 
 ## 如何打开 HUD（请先读）
 
@@ -23,6 +23,7 @@
 - 用纯函数把事件归约为展示状态（未连接 / 等待 / 已连接 / 同步中 / 空态 / 错误态）；断线、登出、切换账号、会话被替换等生命周期事件会清理上一账号的语音显示。
 - KV 偏好（`prefs.v1`）在多个 HUD 实例间通过 `kv.onChange` 同步；一个实例切换紧凑/展开后，其他实例幂等对齐。
 - 全局热键 `Ctrl+Alt+Shift+H` 切换紧凑/展开；热键注册失败（冲突/被禁用/宿主不支持）时给出说明，不阻塞 HUD 显示。
+- **透明窗口 HUD**：manifest 声明 `surfaces.overlay[0].transparent: true`，窗口与 WebView 背景透明；`html, body` 不铺底，HUD 卡片用半透明 `rgba(var(--hud-rgb), var(--hud-alpha))` + 圆角 + 自身边框/阴影，桌面/游戏画面从卡片 alpha 与四周 6px 透明边距透出。「不透明度」设置（60–100）在透明窗口下直接控制透出程度。旧客户端忽略 `transparent`，仍显示为不透明窗口（卡片保持可读）。
 - 可选的断开提醒（默认关闭）与手动测试通知；`notify.send` 返回 `skipped` 时按正常结果处理。
 
 ## manifest 要点
@@ -30,7 +31,7 @@
 | 字段 | 值 / 说明 |
 |---|---|
 | `id` / `name` / `version` | `official.sample-overlay-voice` / 语音 HUD / `1.0.0` |
-| `surfaces` | 仅 `overlay: [{ id: "hud", title: "语音 HUD", multiOpen: true, alwaysOnTop: true, defaultMonitor: "primary", interaction: { default: "click-through", userSwitchable: true } }]` |
+| `surfaces` | 仅 `overlay: [{ id: "hud", title: "语音 HUD", multiOpen: true, alwaysOnTop: true, transparent: true, defaultMonitor: "primary", interaction: { default: "click-through", userSwitchable: true } }]` |
 | `capabilities` | `notify.send`、`hotkey.global`（全部实际使用） |
 | `events` | `voice.connection.changed`、`voice.channel.changed`、`voice.members.changed`、`client.lifecycle`（4 个全部订阅） |
 | `hotkeys` | `toggle-compact`，默认 `Ctrl+Alt+Shift+H`，切换紧凑/展开（写入共享 KV，多开同步） |
@@ -47,7 +48,7 @@ sample-overlay-voice/
 │  ├─ index.html      # 入口；含 CSP meta，defer 加载 ./core.js、./app.js
 │  ├─ core.js         # 纯逻辑：事件归约、展示派生、偏好校验、KV 同步、通知/热键封装
 │  ├─ app.js          # DOM/交互：HUD 渲染、事件推送、KV 同步、设置表单、热键切换
-│  ├─ styles.css      # 自包含样式、紧凑视图、不透明度与主题
+│  ├─ styles.css      # 自包含样式、透明背景 + 圆角卡片、紧凑视图、不透明度与主题
 │  └─ icon.svg        # 纯静态 SVG 图标
 ├─ tools/
 │  ├─ build_zip.py    # 只打包 manifest.json + ui/** → dist/sample-overlay-voice.zip

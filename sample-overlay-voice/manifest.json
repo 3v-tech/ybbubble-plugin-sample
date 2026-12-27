@@ -24,6 +24,7 @@
         "title": "语音 HUD",
         "multiOpen": true,
         "alwaysOnTop": true,
+        "transparent": true,
         "defaultMonitor": "primary",
         "interaction": {
           "default": "click-through",

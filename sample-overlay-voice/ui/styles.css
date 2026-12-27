@@ -3,8 +3,10 @@
  * ---------------------------------------------------------------------------
  * 自包含 HUD 设计系统（无远程字体/图片/@import/url()；图标为文本或纯 CSS）。
  * - 深/浅两套 token：html[data-theme=light|dark]；JS 执行前用 prefers-color-scheme 兜底。
- * - HUD = 半透明 rgba 卡片叠在主题渐变底上（--hud-alpha 由「不透明度」设置写入）；
- *   overlay 窗口未开启桌面透明，card 的 alpha 与主题底/渐变混合，形成玻璃层次。
+ * - HUD = 透明窗口里的圆角半透明 rgba 卡片（--hud-alpha 由「不透明度」设置写入）；
+ *   manifest `surfaces.overlay[].transparent: true` 让桌面/游戏画面从透明区域与卡片
+ *   alpha 中透出；页面自身不铺整屏不透明底。旧客户端忽略 transparent 时卡片仍可读，
+ *   只是窗口背景为不透明默认底。
  * - 默认 overlay 320×180：展开视图 = 头部 + 频道/人数 + 成员列表(可滚动) + 提示；
  *   紧凑视图 = 居中展示频道/人数（或状态标题），隐藏成员列表/设置/服务器行。
  * - 浮层尺寸可能由宿主调整：布局自适应（成员列表可滚动）。
@@ -145,25 +147,22 @@ body {
   overflow: hidden;
 }
 
-html {
-  background: var(--bg-base);
-}
-
 body {
   font-family: var(--font-sans);
   font-size: 12px;
   line-height: 1.35;
   color: var(--fg);
-  /* 主题渐变底：HUD 卡片 rgba 叠在其上（半透明玻璃层次；opacity 设置改变透出程度）。 */
-  background:
-    radial-gradient(120% 130% at 100% 0%, var(--bg-glow-a) 0%, transparent 58%),
-    radial-gradient(130% 120% at 0% 100%, var(--bg-glow-b) 0%, transparent 62%),
-    radial-gradient(90% 90% at 78% 92%, var(--bg-glow-c) 0%, transparent 60%),
-    var(--bg-base);
+  /* 透明窗口演示：html/body 不铺底；留出 6px 透明边距，让圆角与卡片外区域透出桌面。 */
+  padding: 6px;
+  background: transparent;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
   user-select: none;
   -webkit-user-select: none;
+}
+
+html {
+  background: transparent;
 }
 
 [hidden] {
@@ -186,14 +185,15 @@ button {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  width: 100vw;
-  height: 100vh;
+  width: 100%;
+  height: 100%;
   padding: 8px 10px 6px;
   overflow: hidden;
+  border-radius: 12px;
   background: rgba(var(--hud-rgb), var(--hud-alpha, 0.9));
   -webkit-backdrop-filter: blur(14px) saturate(1.12);
   backdrop-filter: blur(14px) saturate(1.12);
-  box-shadow: inset 0 0 0 1px var(--border);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.34), inset 0 0 0 1px var(--border);
 }
 
 .hud::before {

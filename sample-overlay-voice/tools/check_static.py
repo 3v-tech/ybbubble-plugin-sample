@@ -3,7 +3,7 @@
 
 检查项（任一项失败 exit 1）：
 1. manifest.json：UTF-8 无 BOM、无重复键/浮点；约定字段（id/version/entry/logic/publisher）；
-   surfaces 仅 overlay（hud/multiOpen/alwaysOnTop/defaultMonitor/interaction）；platformScopes=[]；
+   surfaces 仅 overlay（hud/multiOpen/alwaysOnTop/transparent/defaultMonitor/interaction）；platformScopes=[]；
    capabilities=notify.send + hotkey.global；hotkeys 一个 toggle-compact；events 四个约定 topic；
    origins=[]；notifications.enabled；settings.schema 五个偏好字段与默认值。
 2. ui/index.html：CSP meta 与约定 CSP（无 origins）逐项一致；无 inline script/事件处理器/远程资源/
@@ -295,13 +295,14 @@ def load_manifest(report: Report) -> tuple[dict[str, object], bytes]:
             expect(hud.get("title") == EXPECTED_NAME, f"overlay title 必须为 {EXPECTED_NAME}")
             expect(hud.get("multiOpen") is True, "overlay.multiOpen 必须为 true（可多开）")
             expect(hud.get("alwaysOnTop") is True, "overlay.alwaysOnTop 必须为 true")
+            expect(hud.get("transparent") is True, "overlay.transparent 必须为 true（透明 HUD 演示）")
             expect(hud.get("defaultMonitor") == "primary", "overlay.defaultMonitor 必须为 'primary'")
             interaction = hud.get("interaction")
             expect(
                 interaction == {"default": "click-through", "userSwitchable": True},
                 "overlay.interaction 必须为 {default:'click-through', userSwitchable:true}",
             )
-            expect(set(hud.keys()) == {"id", "title", "multiOpen", "alwaysOnTop", "defaultMonitor", "interaction"}, f"overlay 字段出现预期外键：{sorted(hud.keys())}")
+            expect(set(hud.keys()) == {"id", "title", "multiOpen", "alwaysOnTop", "transparent", "defaultMonitor", "interaction"}, f"overlay 字段出现预期外键：{sorted(hud.keys())}")
 
     expect(manifest.get("platformScopes") == EXPECTED_SCOPES, "platformScopes 必须为空数组（不调用平台 API）")
     expect(manifest.get("capabilities") == EXPECTED_CAPABILITIES, "capabilities 必须为 ['notify.send','hotkey.global']（按序）")

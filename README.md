@@ -15,7 +15,7 @@ YBBubble 官方维护的插件示例集合，包含 5 个可直接构建、本�
 |---|---|---|---|---|---|
 | [`sample-capabilities`](sample-capabilities/) | 系统能力演示：通知、全局热键、打开外链、只读选择文件、专属目录、本地音频 | `sidebar`（能力演示）+ `window`（可多开） | `notify.send`、`hotkey.global`、`external.open`、`file.pickRead`、`audio.play` | 无 | 无 |
 | [`sample-sidebar-api`](sample-sidebar-api/) | 侧栏账号与角色：账号、只读权限、角色报告、ESI 档案、报告汇总、KV 偏好、可选通知 | `sidebar` | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
-| [`sample-overlay-voice`](sample-overlay-voice/) | 置顶语音 HUD：连接/频道/成员、紧凑/展开、多开 KV 同步、可选断开通知 | `overlay`（置顶、可多开、默认点击穿透） | `notify.send`、`hotkey.global` | 无 | `voice.connection.changed`、`voice.channel.changed`、`voice.members.changed`、`client.lifecycle` |
+| [`sample-overlay-voice`](sample-overlay-voice/) | 置顶语音 HUD：**透明窗口圆角卡片**、连接/频道/成员、紧凑/展开、多开 KV 同步、可选断开通知 | `overlay`（置顶、可多开、默认点击穿透、`transparent: true`） | `notify.send`、`hotkey.global` | 无 | `voice.connection.changed`、`voice.channel.changed`、`voice.members.changed`、`client.lifecycle` |
 | [`sample-data-panel`](sample-data-panel/) | 角色数据面板：同一页面适配侧栏与独立窗口，角色报告、ESI 档案补全、名称速查、报告汇总、收藏与偏好 | `sidebar` + `window`（可多开） | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
 | [`sample-react-sidebar`](sample-react-sidebar/) | **React + Vite + TypeScript** 侧栏便签：读取上下文、`host.kv` 保存便签与紧凑偏好、无宿主降级 | `sidebar` | 无 | 无 | 无 |
 
