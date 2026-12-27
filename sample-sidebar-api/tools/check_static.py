@@ -321,6 +321,17 @@ def check_html(report: Report, manifest: dict[str, object]) -> None:
             report.ok("CSP meta 与约定 CSP（无 origins）逐项一致")
     if any(m.get("http-equiv", "").lower() == "refresh" for m in parser.metas):
         report.error("不允许 meta refresh")
+    # 表单提交：插件页面 CSP 为 form-action 'none'，侧栏 sandbox iframe 也没有 allow-forms。
+    # <form> 仅可作为本地布局容器（无 action）；不允许 type="submit" 控件或 submit 事件依赖。
+    if re.search(r"<\s*(?:button|input)\b[^>]*\btype\s*=\s*(?:\"submit\"|'submit')", html, re.I) or re.search(
+        r"addEventListener\(\s*['\"]submit['\"]", " ".join(p.read_text(encoding="utf-8") for p in UI_DIR.glob("*.js"))
+    ):
+        report.error(
+            '页面依赖表单提交（type="submit" 或 submit 事件监听）；插件页面 CSP 为 form-action \'none\'，'
+            '请改用普通按钮（type="button"）+ click 监听'
+        )
+    else:
+        report.ok("无表单提交（无 type=submit / submit 监听；<form> 仅本地布局、无 action；符合 CSP form-action 'none'）")
 
     # script / style 引用
     if parser.inline_scripts:

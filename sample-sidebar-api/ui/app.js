@@ -1882,7 +1882,9 @@
   function bindEvents() {
     dom.btnRefresh.addEventListener('click', manualRefresh);
     dom.btnCompact.addEventListener('click', toggleCompact);
-    dom.settingsForm.addEventListener('submit', onSavePrefs);
+    // 插件页面 CSP 为 form-action 'none'（侧栏 sandbox iframe 也无 allow-forms），不能依赖表单提交；
+    // 保存按钮为 type="button"，直接监听 click 调用 onSavePrefs。
+    dom.btnSavePrefs.addEventListener('click', onSavePrefs);
     dom.settingsForm.addEventListener('input', onFormChanged);
     dom.settingsForm.addEventListener('change', onFormChanged);
     dom.btnReloadPrefs.addEventListener('click', reloadPrefs);
