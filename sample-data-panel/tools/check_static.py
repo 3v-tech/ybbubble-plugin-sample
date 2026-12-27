@@ -249,6 +249,22 @@ def check_html(c: Checker) -> str:
     c.check("javascript:" not in html.lower(), "无 javascript: URL")
     c.check(not re.search(r"<(?:iframe|object|embed|base|form|audio|video|source|img|svg|math)\b", html, re.IGNORECASE),
             "无 iframe/object/embed/base/form/远程媒体标签")
+    # 表单提交：插件页面 CSP 为 form-action 'none'，侧栏 sandbox iframe 也没有 allow-forms。
+    # 本样例不允许 <form>；同时不允许 type="submit" 控件、submit 事件监听或脚本提交；按钮须显式 type="button"。
+    js_text = " ".join(p.read_text(encoding="utf-8") for p in sorted(UI_DIR.glob("*.js")))
+    submit_controls = re.findall(r"<\s*(?:button|input)\b[^>]*\btype\s*=\s*(?:\"submit\"|'submit'|submit\b)", html, re.I)
+    submit_js = re.findall(r"addEventListener\(\s*['\"]submit['\"]|\.\s*(?:requestSubmit|submit)\s*\(|\bonsubmit\s*=", js_text)
+    bad_buttons = [
+        m.group(0)[:80]
+        for m in re.finditer(r"<button\b[^>]*>", html, re.I)
+        if not re.search(r"\btype\s*=\s*(?:\"button\"|'button'|button\b)", m.group(0), re.I)
+    ]
+    c.check(
+        not submit_controls and not submit_js,
+        '无表单提交依赖（无 type="submit" 控件 / submit 监听或脚本提交；CSP form-action \'none\'；保存用 type="button" + click）',
+        f"控件 {submit_controls}；脚本 {submit_js}",
+    )
+    c.check(not bad_buttons, '所有 <button> 均显式 type="button"（<form> 内不写 type 默认就是 submit）', repr(bad_buttons))
     c.check(not re.search(r"<a\b[^>]*\bhref=", html, re.IGNORECASE), "无 <a href> 导航")
     c.check("http://" not in html and "https://" not in html, "index.html 无 http(s) 远程 URL")
     c.check(not re.search(r"meta\s+http-equiv=\"refresh\"", html, re.IGNORECASE), "无 meta refresh")

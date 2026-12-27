@@ -96,6 +96,10 @@ python tools/gen_audio.py --check   # 只校验现有 WAV
 python tools/gen_audio.py           # 重新生成 ui/assets/chime.wav、beep.wav（结果确定）
 ```
 
+## 编写交互的注意事项
+
+- **保存/提交类交互不要依赖表单提交**：插件页面（`window` / `overlay` 独立 WebView、`sidebar` 同层 sandbox iframe）的响应带冻结 CSP `form-action 'none'`，侧栏 iframe 的 `sandbox` 也不含 `allow-forms`，因此 `<form>` 提交、`<button type="submit">` 与 `submit` 事件监听都不可用（表现为点了「保存」没反应、状态一直「未保存」、KV 没有写入）。请用普通 `<button type="button">` + `click` 监听，输入框/下拉框/复选框的值由 JS 读取；不要指望按 Enter 提交。四个样例的 `tools/check_static.py` 都会拦截对表单提交的依赖（并要求每个 `<button>` 显式 `type="button"`），写法可参考 `sample-sidebar-api` 的「保存设置」。
+
 ## 本地安装
 
 1. 在样例目录执行 `python tools/build_zip.py`，得到 `dist/<sample>.zip`。

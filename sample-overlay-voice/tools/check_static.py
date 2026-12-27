@@ -399,6 +399,29 @@ def check_html(report: Report, manifest: dict[str, object]) -> None:
     if any(m.get("http-equiv", "").lower() == "refresh" for m in parser.metas):
         report.error("不允许 meta refresh")
 
+    # 表单提交：插件页面 CSP 为 form-action 'none'，侧栏 sandbox iframe 也没有 allow-forms。
+    # <form> 仅可作为本地布局容器（无 action）；不允许 type="submit" 控件、submit 事件监听或脚本提交；
+    # 所有 <button> 必须显式 type="button"（<form> 内不写 type 的按钮默认就是 submit）。
+    all_js = "\n".join(p.read_text(encoding="utf-8") for p in sorted(UI_DIR.glob("*.js")))
+    submit_controls = re.findall(r"<\s*(?:button|input)\b[^>]*\btype\s*=\s*(?:\"submit\"|'submit'|submit\b)", html, re.I)
+    submit_js = re.findall(r"addEventListener\(\s*['\"]submit['\"]|\.\s*(?:requestSubmit|submit)\s*\(|\bonsubmit\s*=", all_js)
+    bad_buttons = [
+        m.group(0)[:80]
+        for m in re.finditer(r"<button\b[^>]*>", html, re.I)
+        if not re.search(r"\btype\s*=\s*(?:\"button\"|'button'|button\b)", m.group(0), re.I)
+    ]
+    if submit_controls or submit_js or bad_buttons:
+        report.error(
+            '页面依赖表单提交（type="submit" / submit 事件监听或脚本提交）或存在未显式声明 type="button" 的按钮；'
+            '插件页面 CSP 为 form-action \'none\'，'
+            '请改用普通按钮（type="button"）+ click 监听'
+        )
+    else:
+        report.ok(
+            '无表单提交（无 type=submit / submit 监听；所有 <button> 均显式 type="button"；'
+            "符合 CSP form-action 'none'）"
+        )
+
     if parser.inline_scripts:
         report.error(f"存在 inline script：{parser.inline_scripts[0][:60]!r}")
     if parser.events:

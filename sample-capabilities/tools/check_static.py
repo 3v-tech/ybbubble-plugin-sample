@@ -363,6 +363,22 @@ def check_html(report: Report, manifest: dict) -> None:
     report.expect(not missing_ids, f"app.js 引用的 {len(referenced)} 个 DOM id 全部存在于 index.html（缺失：{missing_ids}）")
     report.expect("alert-icon" in parser.ids, "存在 alert-icon（警报图标）")
 
+    # 表单提交：插件页面 CSP 为 form-action 'none'，侧栏 sandbox iframe 也没有 allow-forms。
+    # 本样例不允许 <form>；同时不允许 type="submit" 控件、submit 事件监听或脚本提交（保存/提交用按钮 click）。
+    submit_controls = [
+        attrs.get("id", "(no id)")
+        for tag, attrs in parser.tags
+        if tag in ("button", "input") and attrs.get("type", "").lower() == "submit"
+    ]
+    submit_js = re.findall(
+        r"addEventListener\(\s*['\"]submit['\"]|\.\s*(?:requestSubmit|submit)\s*\(|\bonsubmit\s*=",
+        app + "\n" + core,
+    )
+    report.expect(
+        not submit_controls and not submit_js,
+        f'无表单提交依赖（无 type="submit" 控件 / submit 监听或脚本提交；实际控件 {submit_controls}，脚本命中 {len(submit_js)} 处）',
+    )
+
     # label for / aria-labelledby 引用
     targets = set()
     for _, attrs in parser.tags:
