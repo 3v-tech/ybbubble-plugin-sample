@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0",
+  "apiVersion": "1.0",
+  "id": "official.sample-overlay-voice",
+  "name": "语音 HUD",
+  "version": "1.0.0",
+  "minClientVersion": "1.0.0",
+  "description": "置顶语音浮窗：显示当前语音状态与频道成员，记住显示偏好并在多个浮窗间同步；可用快捷键切换紧凑/展开。",
+  "author": "YBBubble 官方",
+  "publisher": {
+    "id": "official"
+  },
+  "license": "Proprietary",
+  "entry": "ui/index.html",
+  "icon": "ui/icon.svg",
+  "ui": {
+    "dir": "ui/"
+  },
+  "logic": null,
+  "surfaces": {
+    "overlay": [
+      {
+        "id": "hud",
+        "title": "语音 HUD",
+        "multiOpen": true,
+        "alwaysOnTop": true,
+        "defaultMonitor": "primary",
+        "interaction": {
+          "default": "click-through",
+          "userSwitchable": true
+        }
+      }
+    ]
+  },
+  "platformScopes": [],
+  "capabilities": [
+    "notify.send",
+    "hotkey.global"
+  ],
+  "origins": [],
+  "hotkeys": [
+    {
+      "id": "toggle-compact",
+      "default": "Ctrl+Alt+Shift+H",
+      "purpose": "切换语音 HUD 紧凑/展开视图（写入共享 KV，多开 HUD 同步生效）"
+    }
+  ],
+  "events": [
+    "voice.connection.changed",
+    "voice.channel.changed",
+    "voice.members.changed",
+    "client.lifecycle"
+  ],
+  "notifications": {
+    "enabled": true,
+    "purpose": "语音连接断开提醒（可在 HUD 设置中开启）与手动测试通知；受宿主通知总开关、勿扰模式与单插件通知开关约束"
+  },
+  "settings": {
+    "schema": {
+      "type": "object",
+      "description": "语音 HUD 显示偏好（由插件 UI 通过 host.kv 读写；此 schema 仅声明字段语义，宿主不自动渲染）",
+      "properties": {
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "紧凑模式：精简为状态/频道/人数概览，隐藏成员列表与设置入口"
+        },
+        "maxMembers": {
+          "type": "integer",
+          "default": 6,
+          "minimum": 3,
+          "maximum": 20,
+          "description": "展开视图最多显示的频道成员数；自己始终优先显示"
+        },
+        "opacityPercent": {
+          "type": "integer",
+          "default": 90,
+          "minimum": 60,
+          "maximum": 100,
+          "description": "HUD 卡片不透明度（百分比整数 60–100）"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto",
+          "description": "主题：auto 跟随系统 prefers-color-scheme；也可强制 light / dark"
+        },
+        "notifyOnDisconnect": {
+          "type": "boolean",
+          "default": false,
+          "description": "语音连接意外断开时调用 host.notify.send 发送提醒（可能被通知偏好跳过）"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- sample-data-panel：数据面板（柱状图 + 圆角面板）。纯静态 SVG：无脚本/无外链/无事件属性。 -->
+  <defs>
+    <linearGradient id="dp-bars" x1="4" y1="18" x2="20" y2="6" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#22C55E"/>
+      <stop offset="1" stop-color="#0EA5E9"/>
+    </linearGradient>
+  </defs>
+  <rect x="2.25" y="3.25" width="19.5" height="17.5" rx="3.6" fill="#0EA5E9" fill-opacity="0.1" stroke="url(#dp-bars)" stroke-width="1.5"/>
+  <rect x="6" y="13" width="3" height="5" rx="1" fill="url(#dp-bars)"/>
+  <rect x="10.5" y="9.5" width="3" height="8.5" rx="1" fill="url(#dp-bars)" fill-opacity="0.86"/>
+  <rect x="15" y="7" width="3" height="11" rx="1" fill="url(#dp-bars)"/>
+</svg>

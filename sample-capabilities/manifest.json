@@ -1,0 +1,88 @@
+{
+  "schemaVersion": "1.0",
+  "apiVersion": "1.0",
+  "id": "official.sample-capabilities",
+  "name": "系统能力演示",
+  "version": "1.0.0",
+  "minClientVersion": "1.0.0",
+  "description": "系统功能演示：通知、全局热键、打开外链、文件选择、本地音频播放等；所有功能均在客户端安全授权后使用。",
+  "author": "YBBubble 官方",
+  "publisher": {
+    "id": "official"
+  },
+  "license": "Proprietary",
+  "entry": "ui/index.html",
+  "icon": "ui/icon.svg",
+  "ui": {
+    "dir": "ui/"
+  },
+  "logic": null,
+  "surfaces": {
+    "window": [
+      {
+        "id": "main",
+        "title": "系统能力演示",
+        "multiOpen": true
+      }
+    ],
+    "sidebar": [
+      {
+        "id": "main",
+        "title": "能力演示"
+      }
+    ]
+  },
+  "platformScopes": [],
+  "capabilities": [
+    "notify.send",
+    "hotkey.global",
+    "external.open",
+    "file.pickRead",
+    "audio.play"
+  ],
+  "origins": [],
+  "hotkeys": [
+    {
+      "id": "notify-demo",
+      "default": "Ctrl+Shift+F10",
+      "purpose": "发送一条演示通知（受用户通知偏好约束，可能被跳过）"
+    },
+    {
+      "id": "toggle-play",
+      "default": "Ctrl+Shift+F9",
+      "purpose": "播放 / 停止内置演示音频"
+    }
+  ],
+  "events": [],
+  "notifications": {
+    "enabled": true,
+    "purpose": "演示通知与全局热键触发的提醒（受用户通知总开关、勿扰模式、单插件通知开关约束）"
+  },
+  "settings": {
+    "schema": {
+      "type": "object",
+      "description": "演示外观与音频偏好（由插件 UI 通过 host.kv 的 prefs.v1 读写；此 schema 仅声明字段语义，host 不自动生成 UI）",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto",
+          "description": "主题：auto 跟随系统 prefers-color-scheme；也可强制 light / dark"
+        },
+        "sound": {
+          "type": "string",
+          "enum": [
+            "chime",
+            "beep"
+          ],
+          "default": "chime",
+          "description": "「播放内置音频」与热键 toggle-play 默认使用的内置提示音（chime=上行双音，beep=短促提示音）"
+        }
+      }
+    }
+  }
+}

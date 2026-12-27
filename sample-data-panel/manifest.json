@@ -1,0 +1,100 @@
+{
+  "schemaVersion": "1.0",
+  "apiVersion": "1.0",
+  "id": "official.sample-data-panel",
+  "name": "角色数据面板",
+  "version": "1.0.0",
+  "minClientVersion": "1.0.0",
+  "description": "角色数据面板：在侧栏或独立窗口中查看账号信息、角色列表与角色档案，支持角色名称快速补全；记住显示偏好与收藏角色。",
+  "author": "YBBubble 官方",
+  "publisher": {
+    "id": "official"
+  },
+  "license": "Proprietary",
+  "entry": "ui/index.html",
+  "icon": "ui/icon.svg",
+  "ui": {
+    "dir": "ui/"
+  },
+  "logic": null,
+  "surfaces": {
+    "sidebar": [
+      {
+        "id": "main",
+        "title": "角色数据"
+      }
+    ],
+    "window": [
+      {
+        "id": "main",
+        "title": "角色数据面板",
+        "multiOpen": true
+      }
+    ]
+  },
+  "platformScopes": [
+    "platform.me.read",
+    "platform.characters.read",
+    "platform.esi.read"
+  ],
+  "capabilities": [
+    "notify.send"
+  ],
+  "origins": [],
+  "hotkeys": [],
+  "events": [],
+  "notifications": {
+    "enabled": true,
+    "purpose": "保存设置后的可选提醒与手动测试通知（受用户通知总开关、勿扰模式与单插件通知开关约束）"
+  },
+  "settings": {
+    "schema": {
+      "type": "object",
+      "description": "面板显示偏好（由插件 UI 通过 host.kv 读写；此 schema 仅声明字段语义）。实际 KV 键：prefs.v1 = {theme, compact, hideEmpty, refreshSeconds, notifyOnSave}；favorites.v1 = 收藏角色 ID 数组（即时写入，不随 prefs 表单保存）；meta.lastRefreshAt = 最近一次成功刷新时间。不保存 token、凭据或平台数据。",
+      "properties": {
+        "theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto",
+          "description": "主题：auto 跟随系统 prefers-color-scheme；也可强制 light / dark"
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "紧凑模式：压缩间距并隐藏次要说明（侧栏窄面板更省空间）"
+        },
+        "hideEmpty": {
+          "type": "boolean",
+          "default": false,
+          "description": "隐藏空字段：ESI 档案中值为空的字段不显示（关闭时显示 — 占位）"
+        },
+        "refreshSeconds": {
+          "type": "integer",
+          "default": 60,
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "自动刷新间隔（秒）；0 表示关闭自动刷新；非 0 时最小 15 秒"
+        },
+        "notifyOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "保存设置成功后调用 host.notify.send 发送一条提醒（可能被通知偏好跳过）"
+        },
+        "favoriteCharacterIds": {
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1
+          },
+          "maxItems": 100,
+          "default": [],
+          "description": "收藏的角色 ID（KV favorites.v1；在角色列表点星标即时保存；最多 100 个，去重）"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- 与约定 CSP（无 origins → connect-src 'none'）保持一致；宿主还会以响应头再下发同一 CSP。 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+    >
+    <title>语音 HUD</title>
+    <link rel="stylesheet" href="./styles.css">
+    <script defer src="./core.js"></script>
+    <script defer src="./app.js"></script>
+  </head>
+  <body>
+    <main id="hud" class="hud" data-view="expanded" data-status="loading" data-tone="info" aria-label="语音 HUD">
+      <header class="hud-head">
+        <div class="brand">
+          <span class="status-dot" id="status-dot" data-tone="info" aria-hidden="true"></span>
+          <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="brand-name">语音 HUD</span>
+          <span class="instance-badge" id="instance-badge" hidden></span>
+        </div>
+        <div class="head-actions">
+          <span class="status-pill" id="status-pill" data-tone="info" role="status" aria-live="polite">同步中…</span>
+          <button type="button" class="chip-btn" id="btn-retry" title="重新读取语音状态并重新订阅" aria-label="重试">重试</button>
+          <button type="button" class="chip-btn" id="btn-gear" title="HUD 设置（KV 共享）" aria-label="打开设置">设置</button>
+          <button type="button" class="chip-btn chip-btn-accent" id="btn-toggle" title="切换紧凑/展开视图（写入 KV）" aria-label="切换紧凑或展开">紧凑</button>
+        </div>
+      </header>
+
+      <div id="alerts" class="alerts" role="alert" hidden></div>
+
+      <section class="hud-main" id="hud-main" aria-label="语音概览">
+        <div id="state-block" class="state-block" data-tone="info">
+          <div class="state-copy">
+            <div class="state-title" id="state-title">正在读取语音状态…</div>
+            <div class="state-detail" id="state-detail">通过宿主本地事件获取语音上下文</div>
+          </div>
+          <button type="button" class="btn btn-ghost" id="btn-state-retry" hidden>重试</button>
+        </div>
+
+        <div id="voice-meta" class="voice-meta" hidden>
+          <div class="channel-row">
+            <div class="channel-line">
+              <span class="channel-hash" id="channel-prefix" aria-hidden="true">#</span>
+              <span class="channel-name" id="channel-name"></span>
+            </div>
+            <div class="count-line" aria-label="人数统计">
+              <span class="count-chip"><span id="count-channel">—</span></span>
+              <span class="count-chip count-chip-dim"><span id="count-online">—</span></span>
+            </div>
+          </div>
+          <div class="server-row" id="server-row" hidden>
+            <span class="server-label">服务器</span>
+            <span class="server-name" id="server-name"></span>
+          </div>
+        </div>
+
+        <div class="members-wrap" id="members-wrap" hidden>
+          <ul class="member-list" id="member-list" aria-label="频道成员"></ul>
+          <div class="members-empty" id="members-empty" hidden></div>
+          <div class="member-more" id="member-more" hidden></div>
+        </div>
+      </section>
+
+      <footer class="hud-foot" id="hud-foot">
+        <span class="hint" id="hud-hint"></span>
+        <span class="hint hint-interaction" id="interaction-hint"></span>
+      </footer>
+
+      <section id="settings-pane" class="settings" hidden aria-label="HUD 设置">
+        <header class="settings-head">
+          <div class="settings-title">HUD 设置 <span class="settings-tag">KV · 多实例共享</span></div>
+          <button type="button" class="chip-btn" id="btn-settings-back" aria-label="返回 HUD">返回</button>
+        </header>
+        <div class="settings-form" id="settings-form">
+          <label class="form-row">
+            <span class="form-label">紧凑模式</span>
+            <input type="checkbox" id="pref-compact">
+            <span class="form-hint">精简视图，隐藏成员列表</span>
+          </label>
+          <label class="form-row">
+            <span class="form-label">成员显示上限</span>
+            <input type="number" id="pref-max-members" class="num-input" min="3" max="20" step="1" inputmode="numeric" autocomplete="off">
+            <span class="form-unit">人</span>
+            <span class="form-hint">自己优先显示</span>
+          </label>
+          <label class="form-row">
+            <span class="form-label">不透明度</span>
+            <input type="range" id="pref-opacity" class="range-input" min="60" max="100" step="5">
+            <span class="form-unit form-value" id="opacity-value">90%</span>
+          </label>
+          <label class="form-row">
+            <span class="form-label">主题</span>
+            <select id="pref-theme" class="select-input">
+              <option value="auto">跟随系统</option>
+              <option value="light">浅色</option>
+              <option value="dark">深色</option>
+            </select>
+            <span class="form-hint">auto 跟随系统深浅色</span>
+          </label>
+          <label class="form-row">
+            <span class="form-label">断开时通知</span>
+            <input type="checkbox" id="pref-notify-disconnect">
+            <span class="form-hint">语音意外断开时提醒（可被宿主通知偏好跳过）</span>
+          </label>
+        </div>
+        <div class="settings-foot">
+          <div class="settings-actions">
+            <button type="button" class="btn btn-primary" id="btn-save">保存</button>
+            <button type="button" class="btn" id="btn-test-notify">测试通知</button>
+            <button type="button" class="btn" id="btn-reload-prefs">重新读取</button>
+          </div>
+          <p class="settings-status" id="settings-status" role="status" aria-live="polite" hidden></p>
+          <p class="settings-status" id="notify-status" role="status" aria-live="polite" hidden></p>
+          <p class="settings-note" id="sync-note" hidden></p>
+        </div>
+      </section>
+    </main>
+  </body>
+</html>

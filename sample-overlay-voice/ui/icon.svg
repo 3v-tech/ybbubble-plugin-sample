@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none">
+  <!-- sample-overlay-voice：语音 HUD（圆角 HUD 底座 + 声波）。纯静态 SVG：无脚本/无外链/无事件属性。 -->
+  <defs>
+    <linearGradient id="ov-wave" x1="3" y1="12" x2="21" y2="12" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#F59E0B"/>
+      <stop offset="1" stop-color="#EF4444"/>
+    </linearGradient>
+  </defs>
+  <rect x="2" y="4" width="20" height="16" rx="5" fill="url(#ov-wave)" fill-opacity="0.16" stroke="url(#ov-wave)" stroke-width="1.4"/>
+  <rect x="6" y="10" width="2" height="4" rx="1" fill="url(#ov-wave)"/>
+  <rect x="9.5" y="7.5" width="2" height="9" rx="1" fill="url(#ov-wave)"/>
+  <rect x="13" y="9" width="2" height="6" rx="1" fill="url(#ov-wave)" fill-opacity="0.9"/>
+  <rect x="16.5" y="10.5" width="2" height="3" rx="1" fill="url(#ov-wave)" fill-opacity="0.78"/>
+</svg>

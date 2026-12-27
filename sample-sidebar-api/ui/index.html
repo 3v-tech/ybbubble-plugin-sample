@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark light" />
+    <!--
+      与宿主注入的 CSP（无 origins）保持一致：禁止 inline script / eval / 远程资源 / 直连网络。
+      所有逻辑在外部 ./core.js、./app.js 中；样式在外部 ./styles.css 中。
+    -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+    />
+    <title>账号与角色 · YBBubble 侧栏样例</title>
+    <link rel="stylesheet" href="./styles.css" />
+    <script src="./core.js" defer></script>
+    <script src="./app.js" defer></script>
+  </head>
+  <body>
+    <div class="app" id="app" data-compact="false">
+      <header class="topbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true"><span class="icon-slot" data-icon="users"></span></span>
+          <div class="brand-text">
+            <h1 class="brand-title">账号与角色</h1>
+            <p class="brand-sub">官方样例 · Sidebar + KV + 平台只读 API</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button
+            id="btn-compact"
+            class="icon-btn"
+            type="button"
+            aria-label="切换紧凑模式"
+            aria-pressed="false"
+            title="切换紧凑模式（写入 KV）"
+            disabled
+          >
+            <span class="icon-slot" data-icon="compact"></span>
+          </button>
+          <button
+            id="btn-refresh"
+            class="icon-btn"
+            type="button"
+            aria-label="刷新数据"
+            title="刷新数据"
+            disabled
+          >
+            <span class="icon-slot" data-icon="refresh"></span>
+          </button>
+        </div>
+      </header>
+
+      <div id="alerts" class="alerts" hidden></div>
+      <p id="status-line" class="status-line" role="status" aria-live="polite" data-tone="idle">
+        正在连接宿主…
+      </p>
+
+      <main class="content">
+        <section class="card" aria-labelledby="identity-title">
+          <div class="card-head">
+            <h2 id="identity-title" class="card-title">
+              <span class="section-icon" data-icon="users" aria-hidden="true"></span>当前账号
+            </h2>
+            <span id="identity-state" class="pill pill--idle">检测中</span>
+          </div>
+          <div id="identity-body" class="card-body">
+            <p class="placeholder">正在连接宿主…</p>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="scopes-title">
+          <div class="card-head">
+            <h2 id="scopes-title" class="card-title">
+              <span class="section-icon" data-icon="shield" aria-hidden="true"></span>只读范围
+            </h2>
+            <span class="pill pill--idle">仅只读</span>
+          </div>
+          <p class="hint compact-hide">
+            平台数据全部经宿主只读代理（host.platform.request）获取：插件不接触 token、不直连网络，只调用
+            manifest 声明且安装时授权的 scope；其余目标由宿主与平台分别拦截。
+          </p>
+          <ul id="scope-list" class="scope-list" aria-label="平台只读范围"></ul>
+          <details class="details compact-hide" id="permissions-details">
+            <summary>权限快照（/me/permissions）</summary>
+            <div id="permissions-body" class="permissions-body">
+              <p class="placeholder">连接宿主后读取。</p>
+            </div>
+          </details>
+        </section>
+
+        <section class="card" aria-labelledby="characters-title">
+          <div class="card-head">
+            <h2 id="characters-title" class="card-title">
+              <span class="section-icon" data-icon="inbox" aria-hidden="true"></span>角色清单
+            </h2>
+            <span id="characters-state" class="pill pill--idle">待读取</span>
+          </div>
+          <div id="characters-body" class="card-body">
+            <p class="placeholder">正在连接宿主…</p>
+          </div>
+          <div id="esi-body" class="esi-body"></div>
+          <div class="admin-block compact-hide">
+            <div class="admin-head-row">
+              <h3 class="sub-title">报告汇总</h3>
+              <button id="btn-admin-reports" class="btn btn--quiet btn--small" type="button" disabled>
+                查询报告汇总（橙/黄权限）
+              </button>
+            </div>
+            <p class="hint">
+              GET /characters/reports 仅橙马/黄马可读；其他账号会收到 403，样例原样展示、不绕过权限。
+            </p>
+            <div id="admin-reports-body" class="admin-body" hidden></div>
+          </div>
+        </section>
+
+        <section class="card" aria-labelledby="settings-title">
+          <div class="card-head">
+            <h2 id="settings-title" class="card-title">
+              <span class="section-icon" data-icon="settings" aria-hidden="true"></span>侧栏设置
+            </h2>
+            <span id="prefs-edit-state" class="pill pill--idle" data-tone="idle">读取中</span>
+          </div>
+          <form id="settings-form" class="settings-form" novalidate>
+            <div class="field-row">
+              <label class="check-field" for="pref-compact">
+                <input id="pref-compact" type="checkbox" disabled />
+                <span class="check-text">
+                  <span class="field-label">紧凑模式</span>
+                  <span class="field-help compact-hide">压缩间距，并隐藏权限快照、历史扫描与报告汇总等次要内容</span>
+                </span>
+              </label>
+            </div>
+            <div class="field-row field-row--split">
+              <label class="field" for="pref-refresh">
+                <span class="field-label">自动刷新</span>
+                <select id="pref-refresh" disabled>
+                  <option value="0">关闭</option>
+                  <option value="15">每 15 秒</option>
+                  <option value="30">每 30 秒</option>
+                  <option value="60" selected>每 60 秒（默认）</option>
+                  <option value="120">每 2 分钟</option>
+                  <option value="300">每 5 分钟</option>
+                </select>
+              </label>
+              <label class="field" for="pref-theme">
+                <span class="field-label">主题</span>
+                <select id="pref-theme" disabled>
+                  <option value="auto" selected>跟随系统</option>
+                  <option value="light">浅色</option>
+                  <option value="dark">深色</option>
+                </select>
+              </label>
+            </div>
+            <div class="field-row">
+              <label class="check-field" for="pref-notify-save">
+                <input id="pref-notify-save" type="checkbox" disabled />
+                <span class="check-text">
+                  <span class="field-label">保存后发送通知</span>
+                  <span class="field-help compact-hide">
+                    调用 host.notify.send；受通知总开关、勿扰模式与单插件通知开关约束，被跳过时返回 skipped（属正常）
+                  </span>
+                </span>
+              </label>
+            </div>
+            <div class="form-actions">
+              <button id="btn-save-prefs" class="btn btn--primary" type="submit" disabled>保存设置</button>
+              <button id="btn-reload-prefs" class="btn btn--quiet" type="button" disabled>重新读取</button>
+              <span id="settings-status" class="inline-status" role="status" aria-live="polite" data-tone="idle"></span>
+            </div>
+          </form>
+          <p id="storage-hint" class="hint storage-hint"></p>
+        </section>
+
+        <section class="card" aria-labelledby="notify-title">
+          <div class="card-head">
+            <h2 id="notify-title" class="card-title">
+              <span class="section-icon" data-icon="bell" aria-hidden="true"></span>通知
+            </h2>
+            <span class="pill pill--idle">notify.send</span>
+          </div>
+          <p class="hint compact-hide">
+            演示 host.notify.send（标题 ≤100 / 正文 ≤500 字符）。通知受用户总开关、勿扰模式与单插件通知开关约束；
+            被跳过时返回 skipped，不属于错误。
+          </p>
+          <div class="notify-actions">
+            <button id="btn-notify" class="btn btn--quiet" type="button" disabled>发送测试通知</button>
+            <span id="notify-status" class="inline-status" role="status" aria-live="polite" data-tone="idle"></span>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <div class="footer-line">
+          <span id="last-refresh">上次成功刷新：—</span>
+          <span id="host-context">宿主：未连接</span>
+        </div>
+        <p class="footer-note">
+          只读调用限流 60 次/分钟/插件 · 数据来自当前登录用户的授权范围 · 样例不会伪造平台数据
+        </p>
+      </footer>
+    </div>
+  </body>
+</html>

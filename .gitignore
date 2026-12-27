@@ -1,0 +1,15 @@
+# 构建产物 / 本地自检产物
+dist/
+.artifacts/
+*.tmp
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# 系统与编辑器
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

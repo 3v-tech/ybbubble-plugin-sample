@@ -1,0 +1,78 @@
+{
+  "schemaVersion": "1.0",
+  "apiVersion": "1.0",
+  "id": "official.sample-sidebar-api",
+  "name": "侧栏样例 · 账号与角色",
+  "version": "1.0.0",
+  "minClientVersion": "1.0.0",
+  "description": "在侧栏展示你的账号、角色清单与角色档案，并记住你的显示偏好；所有数据均经客户端安全读取，不接触登录凭据。",
+  "author": "YBBubble 官方",
+  "publisher": {
+    "id": "official"
+  },
+  "license": "Proprietary",
+  "entry": "ui/index.html",
+  "icon": "ui/icon.svg",
+  "ui": {
+    "dir": "ui/"
+  },
+  "logic": null,
+  "surfaces": {
+    "sidebar": [
+      {
+        "id": "main",
+        "title": "账号与角色"
+      }
+    ]
+  },
+  "platformScopes": [
+    "platform.me.read",
+    "platform.characters.read",
+    "platform.esi.read"
+  ],
+  "capabilities": [
+    "notify.send"
+  ],
+  "origins": [],
+  "hotkeys": [],
+  "events": [],
+  "notifications": {
+    "enabled": true,
+    "purpose": "保存设置后的可选提醒与手动测试通知（受用户通知总开关、勿扰模式与单插件通知开关约束）"
+  },
+  "settings": {
+    "schema": {
+      "type": "object",
+      "description": "侧栏显示偏好（由插件 UI 通过 host.kv 读写；此 schema 仅声明字段语义）",
+      "properties": {
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "紧凑模式：压缩间距并隐藏次要说明"
+        },
+        "refreshSeconds": {
+          "type": "integer",
+          "default": 60,
+          "minimum": 0,
+          "maximum": 3600,
+          "description": "自动刷新间隔（秒）；0 表示关闭自动刷新；非 0 时最小 15 秒"
+        },
+        "theme": {
+          "type": "string",
+          "enum": [
+            "auto",
+            "light",
+            "dark"
+          ],
+          "default": "auto",
+          "description": "主题：auto 跟随系统 prefers-color-scheme；也可强制 light / dark"
+        },
+        "notifyOnSave": {
+          "type": "boolean",
+          "default": false,
+          "description": "保存设置成功后调用 host.notify.send 发送一条提醒（可能被通知偏好跳过）"
+        }
+      }
+    }
+  }
+}

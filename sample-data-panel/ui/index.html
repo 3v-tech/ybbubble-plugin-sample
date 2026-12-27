@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>角色数据面板 · YBBubble 官方样例</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./core.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div id="app" class="app" data-surface="unknown" data-layout="narrow" data-compact="false" data-hide-empty="false" data-phase="boot">
+    <header class="topbar" data-testid="topbar">
+      <div class="brand">
+        <span class="brand-mark" data-icon="database" aria-hidden="true"></span>
+        <div class="brand-text">
+          <h1>角色数据面板</h1>
+          <p class="brand-sub">YBBubble 官方样例 · 角色 / ESI 数据 · 侧栏 + 独立窗口</p>
+        </div>
+      </div>
+      <div class="topbar-actions" role="group" aria-label="面板操作">
+        <span id="surface-badge" class="surface-badge" data-testid="surface-badge" title="当前驻留区（来自 host.getContext）">驻留区 · —</span>
+        <button id="btn-open-window" class="btn btn-ghost" type="button" data-testid="open-window-button" data-icon-slot="window" title="通过 host.surface.open 打开独立窗口（multiOpen=true 可多开）"><span>在独立窗口打开</span></button>
+        <button id="btn-open-sidebar" class="btn btn-ghost" type="button" data-testid="open-sidebar-button" data-icon-slot="sidebar" title="通过 host.surface.open 打开侧栏"><span>在侧栏打开</span></button>
+        <button id="btn-refresh" class="btn btn-primary" type="button" data-testid="refresh-button" title="立即刷新（只读）"><span data-icon="refresh" aria-hidden="true"></span><span>刷新</span></button>
+      </div>
+    </header>
+
+    <div id="alerts" class="alerts" data-testid="alerts" aria-live="assertive"></div>
+    <p id="surface-status" class="inline-note surface-note" data-testid="surface-status" role="status" aria-live="polite" hidden></p>
+
+    <div class="status-row" data-testid="status-row">
+      <span id="status-dot" class="status-dot" data-tone="idle" aria-hidden="true"></span>
+      <span id="status-line" class="status-line" data-testid="status-line" role="status" aria-live="polite">正在启动…</span>
+      <span id="auto-refresh-note" class="auto-refresh-note" data-testid="auto-refresh-note"></span>
+    </div>
+
+    <main class="main" data-testid="main">
+      <div class="hero">
+        <section id="account-card" class="card account-card" aria-labelledby="account-heading" data-testid="account-card">
+          <div class="section-head">
+            <div>
+              <h2 id="account-heading">当前账号</h2>
+              <p class="section-sub">GET /me · GET /me/permissions（只读）</p>
+            </div>
+            <span id="account-state" class="pill pill-neutral" data-testid="account-state">…</span>
+          </div>
+          <div id="account-body" class="account-body" data-testid="account-body"></div>
+          <div id="permissions-body" class="permissions-body" data-testid="permissions-body"></div>
+        </section>
+
+        <section id="overview-card" class="card overview-card" aria-labelledby="overview-heading" data-testid="overview-card">
+          <div class="section-head">
+            <div>
+              <h2 id="overview-heading">数据概览</h2>
+              <p class="section-sub">当前快照与只读范围</p>
+            </div>
+          </div>
+          <div id="stats" class="stat-grid" data-testid="stats"></div>
+          <div class="scope-block">
+            <div class="subhead"><h3>只读范围</h3><span class="mini-badge">scope</span></div>
+            <div id="scope-list" class="scope-list" data-testid="scope-list"></div>
+            <p class="muted small scope-note">仅调用 manifest 声明且安装时授权的只读范围；由宿主代理并使用当前用户凭据，本页面不接触 token、不直连网络、不写平台数据。</p>
+          </div>
+        </section>
+      </div>
+
+      <div id="dashboard-grid" class="dashboard-grid">
+        <section id="roles-section" class="card roles-card" aria-labelledby="roles-heading" data-testid="roles-section">
+          <div class="section-head">
+            <div>
+              <h2 id="roles-heading">角色报告</h2>
+              <p class="section-sub">/characters/reports/me · 最新扫描与历史摘要</p>
+            </div>
+            <span id="roles-state" class="pill pill-neutral" data-testid="roles-state">…</span>
+          </div>
+          <div id="roles-summary" class="chips" data-testid="roles-summary"></div>
+          <div class="list-toolbar">
+            <button id="favorites-filter" class="chip-btn" type="button" aria-pressed="false" data-testid="favorites-filter">全部角色</button>
+            <span id="filter-hint" class="muted small" data-testid="filter-hint"></span>
+          </div>
+          <div id="roles-body" class="roles-body" data-testid="roles-body"></div>
+          <details id="history-details" class="history" data-testid="history-details" hidden>
+            <summary>历史扫描记录 <span id="history-count" class="muted small"></span></summary>
+            <div id="history-list" class="history-list" data-testid="history-list"></div>
+          </details>
+          <div id="admin-panel" class="subcard admin-panel" data-testid="admin-panel">
+            <div class="subhead"><h3>报告汇总视图</h3><span class="mini-badge">GET /characters/reports</span></div>
+            <p class="muted small">仅橙/黄马可读；不自动调用，点击后由平台判定权限。403 原样展示，不绕过、不伪造。</p>
+            <div class="admin-actions">
+              <button id="btn-admin" class="btn btn-ghost" type="button" data-testid="admin-query-button">查询报告汇总（橙/黄权限）</button>
+            </div>
+            <div id="admin-result" class="admin-result" data-testid="admin-result" aria-live="polite"></div>
+          </div>
+        </section>
+
+        <section id="esi-section" class="card esi-card" aria-labelledby="esi-heading" data-testid="esi-section">
+          <div class="section-head">
+            <div>
+              <h2 id="esi-heading">ESI 档案</h2>
+              <p class="section-sub">/esi/characters/{id} · 只读公开档案</p>
+            </div>
+            <span id="esi-state" class="pill pill-neutral" data-testid="esi-state">…</span>
+          </div>
+          <div id="esi-body" class="esi-body" data-testid="esi-body"></div>
+
+          <div class="subcard enrich-panel" data-testid="enrich-panel">
+            <div class="subhead"><h3>批量名称补全</h3><span class="mini-badge">POST /characters/enrich</span></div>
+            <div id="enrich-status" class="enrich-status" data-testid="enrich-status"></div>
+            <div id="enrich-body" class="enrich-body" data-testid="enrich-body"></div>
+          </div>
+
+          <div class="subcard names-panel" data-testid="names-panel">
+            <div class="subhead"><h3>ID → 名称速查</h3><span class="mini-badge">GET /esi/universe/names</span></div>
+            <p class="muted small">输入 1–100 个 EVE ID（角色/军团/联盟/星系等），逗号或空格分隔；经宿主只读代理查询，不直连 ESI。</p>
+            <div id="names-form" class="names-form" role="group" aria-label="ID 名称速查">
+              <input id="names-input" class="input" type="text" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="如 98000001, 99000001" aria-label="EVE ID 列表（逗号分隔）" data-testid="names-input" maxlength="2048">
+              <div class="names-actions">
+                <button id="names-fill-button" class="btn btn-ghost btn-sm" type="button" data-testid="names-fill-button">填入当前角色相关 ID</button>
+                <button id="names-query-button" class="btn btn-primary btn-sm" type="button" data-testid="names-query-button">解析名称</button>
+              </div>
+            </div>
+            <div id="names-result" class="names-result" data-testid="names-result" aria-live="polite"></div>
+          </div>
+        </section>
+      </div>
+
+      <section id="settings-section" class="card settings-card" aria-labelledby="settings-heading" data-testid="settings-section">
+        <div class="section-head">
+          <div>
+            <h2 id="settings-heading">面板设置</h2>
+            <p class="section-sub">KV 持久化 · 同插件同用户跨驻留区同步（prefs.v1 / favorites.v1 / meta.lastRefreshAt）</p>
+          </div>
+          <span id="prefs-edit-state" class="pill pill-neutral" data-testid="prefs-edit-state">…</span>
+        </div>
+        <div class="settings-grid">
+          <div class="form-grid">
+            <label class="field" for="pref-theme">
+              <span class="field-label">主题</span>
+              <select id="pref-theme" class="select" data-testid="pref-theme">
+                <option value="auto">跟随系统</option>
+                <option value="light">浅色</option>
+                <option value="dark">深色</option>
+              </select>
+              <span class="field-hint">auto 跟随系统 prefers-color-scheme；保存后生效</span>
+            </label>
+            <label class="field" for="pref-refresh">
+              <span class="field-label">自动刷新</span>
+              <select id="pref-refresh" class="select" data-testid="pref-refresh"></select>
+              <span class="field-hint">0 = 关闭；非 0 最小 15 秒；仅页面可见时计时</span>
+            </label>
+            <label class="field field-check" for="pref-compact">
+              <input id="pref-compact" type="checkbox" data-testid="pref-compact">
+              <span><span class="field-label">紧凑模式</span><span class="field-hint">压缩间距并隐藏次要说明，适合侧栏窄面板</span></span>
+            </label>
+            <label class="field field-check" for="pref-hide-empty">
+              <input id="pref-hide-empty" type="checkbox" data-testid="pref-hide-empty">
+              <span><span class="field-label">隐藏空字段</span><span class="field-hint">ESI 档案中为空/未提供的字段不显示；关闭时显示 — 占位</span></span>
+            </label>
+            <label class="field field-check" for="pref-notify-save">
+              <input id="pref-notify-save" type="checkbox" data-testid="pref-notify-save">
+              <span><span class="field-label">保存后通知</span><span class="field-hint">保存成功后调用 host.notify.send（可能被通知偏好跳过）</span></span>
+            </label>
+          </div>
+          <div class="settings-side">
+            <div class="settings-actions">
+              <button id="btn-save-prefs" class="btn btn-primary" type="button" data-testid="save-prefs-button">保存设置</button>
+              <button id="btn-reload-prefs" class="btn btn-ghost" type="button" data-testid="reload-prefs-button">重新读取</button>
+              <span id="storage-hint" class="storage-hint" data-testid="storage-hint"></span>
+            </div>
+            <p id="settings-status" class="inline-status" data-testid="settings-status" role="status" aria-live="polite"></p>
+            <div class="favorites-manage">
+              <div class="subhead"><h3>收藏角色</h3><span id="favorites-status" class="inline-status" data-testid="favorites-status" role="status" aria-live="polite"></span></div>
+              <p class="muted small">在角色列表点星标即时写入 KV（favorites.v1）；另一驻留区通过 kv.onChange 同步。最多 100 个。</p>
+              <div id="favorites-manage" class="favorites-manage-list" data-testid="favorites-manage"></div>
+              <button id="btn-clear-favorites" class="btn btn-ghost btn-sm" type="button" data-testid="clear-favorites-button">清空收藏</button>
+            </div>
+            <div class="notify-manage">
+              <div class="subhead"><h3>通知</h3><button id="btn-notify" class="btn btn-ghost btn-sm" type="button" data-testid="notify-test-button">发送测试通知</button></div>
+              <p id="notify-status" class="inline-status" data-testid="notify-status" role="status" aria-live="polite"></p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer" data-testid="footer">
+      <div class="footer-row">
+        <span id="last-refresh" data-testid="last-refresh">上次成功刷新：—</span>
+        <span id="host-context" data-testid="host-context">宿主上下文：—</span>
+      </div>
+      <p class="footer-note">只读调用限流 60 次/分钟/插件 · 数据来自当前登录用户的授权范围 · 样例不会伪造平台数据 · 不接触 token、不写平台数据；KV 仅保存显示偏好、收藏与刷新时间。</p>
+    </footer>
+  </div>
+  <noscript>
+    <p class="noscript">角色数据面板需要启用 JavaScript：插件页面由宿主注入只读桥，脚本均为包内本地文件（无 inline / 无远程资源）。</p>
+  </noscript>
+</body>
+</html>

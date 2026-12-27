@@ -1,0 +1,132 @@
+# YBBubble 插件示例
+
+YBBubble 官方维护的插件示例集合，包含 4 个可直接构建、本地安装、对照学习的**纯 UI 插件**：每个样例由 `manifest.json` + `ui/**` 组成，没有前端构建步骤，也没有第三方运行时依赖；插件运行时的宿主能力由客户端注入的 `window.ybbubbleHost` 提供。
+
+这些样例是当前插件 API 1.0 的参考实现，不是 SDK：你可以复制、裁剪、改造后作为自己插件的起点。
+
+- 文档站：<https://3v-tech.github.io/ybbubble-plugin-docs/>
+- 官方样例导览：<https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/>
+- 本仓库：<https://github.com/3v-tech/ybbubble-plugin-sample>
+
+## 样例一览
+
+| 样例 | 用途 | 驻留区 | capabilities | platformScopes | events |
+|---|---|---|---|---|---|
+| [`sample-capabilities`](sample-capabilities/) | 系统能力演示：通知、全局热键、打开外链、只读选择文件、专属目录、本地音频 | `sidebar`（能力演示）+ `window`（可多开） | `notify.send`、`hotkey.global`、`external.open`、`file.pickRead`、`audio.play` | 无 | 无 |
+| [`sample-sidebar-api`](sample-sidebar-api/) | 侧栏账号与角色：账号、只读权限、角色报告、ESI 档案、报告汇总、KV 偏好、可选通知 | `sidebar` | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
+| [`sample-overlay-voice`](sample-overlay-voice/) | 置顶语音 HUD：连接/频道/成员、紧凑/展开、多开 KV 同步、可选断开通知 | `overlay`（置顶、可多开、默认点击穿透） | `notify.send`、`hotkey.global` | 无 | `voice.connection.changed`、`voice.channel.changed`、`voice.members.changed`、`client.lifecycle` |
+| [`sample-data-panel`](sample-data-panel/) | 角色数据面板：同一页面适配侧栏与独立窗口，角色报告、ESI 档案补全、名称速查、报告汇总、收藏与偏好 | `sidebar` + `window`（可多开） | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
+
+- 四个样例的 `origins` 都是 `[]`，都不直连网络、不接触 token；`platformScopes` 非空的样例只通过 `host.platform.request` 读取平台数据。
+- 热键：`sample-capabilities` 声明 `notify-demo`（默认 `Ctrl+Shift+F10`）与 `toggle-play`（默认 `Ctrl+Shift+F9`）；`sample-overlay-voice` 声明 `toggle-compact`（默认 `Ctrl+Alt+Shift+H`）。
+- 更细的样例说明、推荐阅读顺序与改造建议见文档站[官方样例导览](https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/)。
+
+## 目录结构
+
+```text
+ybbubble-plugin-sample/
+├─ README.md
+├─ .gitignore
+├─ .github/workflows/validate.yml    # CI：对 4 个样例执行构建 + 静态检查
+├─ sample-capabilities/
+│  ├─ manifest.json                  # 进入 ZIP
+│  ├─ ui/                            # 进入 ZIP：index.html / core.js / app.js / styles.css / icon.svg / assets/*.wav
+│  ├─ tools/
+│  │  ├─ build_zip.py                # 构建 dist/sample-capabilities.zip（仅 manifest.json + ui/**）
+│  │  ├─ check_static.py             # manifest / CSP / 桥使用面 / ZIP 结构等自检
+│  │  └─ gen_audio.py                # 重建 / 校验内置 WAV 提示音
+│  └─ README.md
+├─ sample-sidebar-api/
+│  ├─ manifest.json
+│  ├─ ui/
+│  ├─ tools/{build_zip.py, check_static.py}
+│  └─ README.md
+├─ sample-data-panel/
+│  ├─ manifest.json
+│  ├─ ui/
+│  ├─ tools/{build_zip.py, check_static.py}
+│  └─ README.md
+└─ sample-overlay-voice/
+   ├─ manifest.json
+   ├─ ui/
+   ├─ tools/{build_zip.py, check_static.py}
+   └─ README.md
+```
+
+- 进入 ZIP 的永远只有 `manifest.json` 与 `ui/**`；`tools/`、`README.md`、`dist/` 不进入 ZIP。
+- `ui/` 下的页面为纯静态 HTML/CSS/JS，无构建步骤；`core.js` 是纯逻辑层，`app.js` 是 DOM/交互层。
+- `dist/`、`__pycache__/` 等产物已在 `.gitignore` 中忽略。
+
+## 环境要求
+
+- **Python 3**（构建、静态检查与音频生成脚本只用标准库，无需 `pip install`；本仓库在 Python 3.12 上验证）。
+- **不需要** Node.js、npm 或其他编译/构建工具链，也不需要网络。
+- **YBBubble 桌面客户端**：用于真实安装与运行；浏览器直接打开 `ui/index.html` 只能看到「未检测到宿主」的降级提示，不会显示假数据。
+
+## 构建与静态检查
+
+在对应样例目录执行（Windows / macOS / Linux 相同；若 `python` 不可用，可改用 `py -3` 或你的 Python 3 可执行文件）：
+
+```powershell
+cd sample-sidebar-api
+
+# 1) 构建 ZIP → dist/sample-sidebar-api.zip（只含 manifest.json + ui/**）
+python tools/build_zip.py
+
+# 2) 静态检查：源码 + 构建出的 ZIP（不传 --zip 时只做源码检查）
+python tools/check_static.py --zip dist/sample-sidebar-api.zip
+```
+
+各样例的常用命令：
+
+| 样例目录 | 构建命令 | 产物 | 静态检查（含 ZIP） |
+|---|---|---|---|
+| `sample-sidebar-api` | `python tools/build_zip.py` | `dist/sample-sidebar-api.zip` | `python tools/check_static.py --zip dist/sample-sidebar-api.zip` |
+| `sample-capabilities` | `python tools/build_zip.py` | `dist/sample-capabilities.zip` | `python tools/check_static.py --zip dist/sample-capabilities.zip` |
+| `sample-data-panel` | `python tools/build_zip.py` | `dist/sample-data-panel.zip` | `python tools/check_static.py --zip dist/sample-data-panel.zip` |
+| `sample-overlay-voice` | `python tools/build_zip.py` | `dist/sample-overlay-voice.zip` | `python tools/check_static.py --zip dist/sample-overlay-voice.zip` |
+
+- `build_zip.py` 输出 ZIP 路径、大小、SHA-256 与条目清单；同一内容重复构建得到相同字节。支持 `--out <路径>` 自定义输出、`--quiet` 只写文件不打印条目。
+- `check_static.py` 通过时打印 `RESULT: PASS`；它检查 manifest、CSP、无内联脚本/远程资源、宿主桥使用面、ZIP 顶层允许清单以及与源文件逐字节一致等。它不能替代真实客户端验证。
+- 仅 `sample-capabilities` 需要重建音频时：
+
+```powershell
+cd sample-capabilities
+python tools/gen_audio.py --check   # 只校验现有 WAV
+python tools/gen_audio.py           # 重新生成 ui/assets/chime.wav、beep.wav（结果确定）
+```
+
+## 本地安装
+
+1. 在样例目录执行 `python tools/build_zip.py`，得到 `dist/<sample>.zip`。
+2. 打开 YBBubble 客户端 → **插件页 → 已安装 → 安装本地插件**，选择该 ZIP 并点击「下一步」。
+3. 确认页会展示名称、版本、发布者、简介与实际声明的权限。本地安装的 ZIP **未经过平台签名**，来源为**非官方**；必须勾选强风险确认（风险由你自行承担）后才能继续安装。请只安装你信任的来源。
+4. 安装后插件默认启用：`sidebar` 样例会出现在右侧栏；`window` 可由插件界面内的按钮或 rail 右键菜单打开；`overlay` 只能由插件调用 `host.surface.open` 打开——当前主界面没有窗口/浮层管理面板，详见 [`sample-overlay-voice`](sample-overlay-voice/) 的说明。
+5. 修改代码后重新构建，再次「安装本地插件」覆盖即可。相同插件 ID 覆盖安装会保留 KV 与专属目录数据；权限或驻留区声明变化后，以新的 `manifest.json` 为准重新确认。
+
+## 发布政策（作者视角）
+
+- **除本地安装外没有自助发布入口。** 当前外部作者可用的分发方式是本地安装：把 ZIP 交给用户在客户端安装。本地包未签名、显示「非官方」，用户需自行确认风险；不会出现在官方市场。
+- **官方市场只由 YBBubble 官方团队上传与管理。** 外部作者不能自助上架，也没有个人上传或认证申请入口；如需上架，请联系 YBBubble 官方团队并提交 ZIP 与发布材料。
+- 不要通过伪造官方署名、发布者或认证信息来暗示官方身份；复制样例改造时请替换 `official.*` 插件 ID、名称、`author` 等身份字段。
+- 完整政策、版本规则与交付物见文档站[发布与上下架](https://3v-tech.github.io/ybbubble-plugin-docs/guide/publishing/)。
+
+## 安全与隐私
+
+- 四个样例都**不接触登录凭据或 token**，都声明 `origins: []`、不直连网络（CSP `connect-src 'none'`），也不使用 `localStorage` / `sessionStorage` / `IndexedDB`。
+- 平台数据只经 `host.platform.request` 读取，是否放行由宿主按 `manifest` 的 `platformScopes` 与当前账号的真实权限决定；样例不绕过 403/429，也不伪造数据。
+- 偏好与收藏只保存在 `host.kv`；文件选择只在内存中做前缀预览，不落盘、不上传；音频只播放包内或插件专属目录中的本地文件；外链只通过 `host.openExternal` 打开 `https://` 地址。
+- 样例是本地安装、未经平台审核的参考实现；安装任何本地插件前请确认来源可信。演示数据与文案仅用于演示，不要直接当作生产数据。
+- 样例的 `manifest.json` 保留源样例的 `license`、`author`、`publisher` 等声明；本仓库未额外添加 `LICENSE` 文件。复制改造时请替换为你自己的插件身份与署名。
+
+## 文档站
+
+- [快速开始：5 分钟写出第一个插件](https://3v-tech.github.io/ybbubble-plugin-docs/guide/getting-started/)
+- [官方样例导览](https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/)
+- [manifest.json 参考](https://3v-tech.github.io/ybbubble-plugin-docs/guide/manifest/)
+- [Host Bridge API（`window.ybbubbleHost`）](https://3v-tech.github.io/ybbubble-plugin-docs/reference/host-bridge/)
+- [界面与驻留区（sidebar / window / overlay）](https://3v-tech.github.io/ybbubble-plugin-docs/guide/surfaces-and-ui/)
+- [平台只读 API](https://3v-tech.github.io/ybbubble-plugin-docs/reference/platform-api/)
+- [构建、校验与测试](https://3v-tech.github.io/ybbubble-plugin-docs/guide/testing/) 与 [本地开发与安装](https://3v-tech.github.io/ybbubble-plugin-docs/guide/local-development/)
+- [发布与上下架](https://3v-tech.github.io/ybbubble-plugin-docs/guide/publishing/)
+- [权限、安全与沙箱](https://3v-tech.github.io/ybbubble-plugin-docs/guide/permissions-and-security/)

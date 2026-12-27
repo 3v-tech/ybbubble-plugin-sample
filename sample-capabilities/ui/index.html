@@ -1,0 +1,385 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'">
+  <meta name="color-scheme" content="dark light">
+  <title>系统能力演示 · YBBubble 官方样例</title>
+  <link rel="stylesheet" href="./styles.css">
+  <script src="./core.js" defer></script>
+  <script src="./app.js" defer></script>
+</head>
+<body>
+  <div class="app" id="app" data-surface="unknown">
+    <header class="topbar">
+      <div class="brand">
+        <span class="brand-mark" data-icon="zap" aria-hidden="true"></span>
+        <div class="brand-text">
+          <p class="eyebrow">YBBubble 官方样例 · 04</p>
+          <h1>系统能力演示</h1>
+          <p class="subtitle">通知 · 全局热键 · 外链 · 文件 · 音频</p>
+        </div>
+      </div>
+      <div class="topbar-actions">
+        <label class="theme-field" for="theme-select">
+          <span class="sr-only">主题</span>
+          <select id="theme-select" class="select select-compact" title="主题（prefs.v1）">
+            <option value="auto">跟随系统</option>
+            <option value="light">浅色</option>
+            <option value="dark">深色</option>
+          </select>
+        </label>
+        <button id="btn-recheck-host" class="btn btn-icon btn-ghost" type="button" title="重新检测宿主" aria-label="重新检测宿主">
+          <span data-icon="refresh" aria-hidden="true"></span>
+        </button>
+      </div>
+    </header>
+
+    <div class="alerts" id="alerts" aria-live="assertive" hidden>
+      <div class="alert" id="alert-box" role="alert">
+        <span class="alert-icon" id="alert-icon" data-icon="alert" aria-hidden="true"></span>
+        <div class="alert-body">
+          <p class="alert-title" id="alert-title"></p>
+          <p class="alert-detail" id="alert-detail"></p>
+        </div>
+        <button id="btn-alert-recheck" class="btn btn-small btn-ghost" type="button" hidden>重新检测宿主</button>
+      </div>
+    </div>
+
+    <div class="status-row">
+      <p class="status-line" id="status-line" role="status" aria-live="polite">
+        <span class="status-dot" id="status-dot" aria-hidden="true"></span>
+        <span id="status-text">正在检测插件宿主…</span>
+      </p>
+      <span class="pill pill-muted" id="surface-badge" title="来自 host.getContext()">surface …</span>
+    </div>
+
+    <section class="card overview" aria-labelledby="overview-title">
+      <div class="overview-head">
+        <h2 class="section-title" id="overview-title">五项系统能力，一次看清</h2>
+        <p class="muted">全部调用都走宿主注入的 <code>window.ybbubbleHost</code>：插件不直接联网、不接触 token、不暴露所选文件的真实路径。每张卡片独立展示结果与错误，底部汇总脱敏操作日志。</p>
+      </div>
+      <ul class="cap-grid" id="cap-overview">
+        <li>
+          <button type="button" class="cap-chip" data-target="card-notify" data-cap="notify.send">
+            <span class="cap-chip-icon" data-icon="bell" aria-hidden="true"></span>
+            <span class="cap-chip-text"><span class="cap-chip-name">通知</span><span class="cap-chip-id">notify.send</span></span>
+            <span class="cap-chip-state" data-cap-state="notify.send">已声明</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cap-chip" data-target="card-hotkey" data-cap="hotkey.global">
+            <span class="cap-chip-icon" data-icon="keyboard" aria-hidden="true"></span>
+            <span class="cap-chip-text"><span class="cap-chip-name">全局热键</span><span class="cap-chip-id">hotkey.global</span></span>
+            <span class="cap-chip-state" data-cap-state="hotkey.global">已声明</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cap-chip" data-target="card-external" data-cap="external.open">
+            <span class="cap-chip-icon" data-icon="external" aria-hidden="true"></span>
+            <span class="cap-chip-text"><span class="cap-chip-name">打开外链</span><span class="cap-chip-id">external.open</span></span>
+            <span class="cap-chip-state" data-cap-state="external.open">已声明</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cap-chip" data-target="card-pick" data-cap="file.pickRead">
+            <span class="cap-chip-icon" data-icon="file" aria-hidden="true"></span>
+            <span class="cap-chip-text"><span class="cap-chip-name">文件选择</span><span class="cap-chip-id">file.pickRead</span></span>
+            <span class="cap-chip-state" data-cap-state="file.pickRead">已声明</span>
+          </button>
+        </li>
+        <li>
+          <button type="button" class="cap-chip" data-target="card-audio" data-cap="audio.play">
+            <span class="cap-chip-icon" data-icon="volume" aria-hidden="true"></span>
+            <span class="cap-chip-text"><span class="cap-chip-name">音频播放</span><span class="cap-chip-id">audio.play</span></span>
+            <span class="cap-chip-state" data-cap-state="audio.play">已声明</span>
+          </button>
+        </li>
+      </ul>
+    </section>
+
+    <main class="cards" id="cards">
+      <!-- 1. 通知 -->
+      <section class="card" id="card-notify" data-card="notify" aria-labelledby="notify-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="bell" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="notify-title">通知 <code>notify.send</code></h2>
+            <p class="card-desc">发送一条系统通知。宿主不限频；是否真正弹出由用户通知偏好决定。</p>
+          </div>
+        </header>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="notify-title-input">标题</label>
+            <span class="field-hint">≤ 100 字符（按 Unicode 码点）</span>
+          </div>
+          <div class="input-with-count">
+            <input id="notify-title-input" class="input" type="text" autocomplete="off" spellcheck="false" placeholder="例如：YBBubble 系统能力演示" value="YBBubble 系统能力演示">
+            <span class="counter" id="notify-title-count" aria-live="off">0/100</span>
+          </div>
+        </div>
+        <div class="field">
+          <div class="field-label-row">
+            <label for="notify-body-input">正文</label>
+            <span class="field-hint">≤ 500 字符（按 Unicode 码点）</span>
+          </div>
+          <div class="input-with-count">
+            <textarea id="notify-body-input" class="input textarea" rows="3" spellcheck="false" placeholder="通知正文">来自「系统能力演示」样例：这条通知通过 host.notify.send 发送。
+不限频，但受用户总开关、勿扰模式与单插件通知开关约束。</textarea>
+            <span class="counter" id="notify-body-count" aria-live="off">0/500</span>
+          </div>
+        </div>
+        <p class="inline-warn" id="notify-overlimit" hidden></p>
+        <div class="actions">
+          <button id="btn-notify-send" class="btn btn-primary" type="button" data-needs-host="notify.send">
+            <span data-icon="send" aria-hidden="true"></span>发送示例通知
+          </button>
+          <button id="btn-notify-example" class="btn btn-ghost" type="button">填入示例</button>
+        </div>
+        <div class="result" id="notify-result" data-state="idle" role="status" aria-live="polite"></div>
+        <p class="note">不限频；若用户关闭通知总开关、开启勿扰模式或单独关闭本插件通知，宿主不发送并返回 <code>{skipped:true, reason}</code>（<code>MASTER_DISABLED</code> / <code>DND</code> / <code>PLUGIN_DISABLED</code>）。看到「已跳过」可到宿主「设置 → 通知」调整后重试。演示通知无图标、无点击动作；真实 Toast 展示以桌面端为准。</p>
+      </section>
+
+      <!-- 2. 全局热键 -->
+      <section class="card" id="card-hotkey" data-card="hotkey" aria-labelledby="hotkey-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="keyboard" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="hotkey-title">全局热键 <code>hotkey.global</code></h2>
+            <p class="card-desc">manifest 声明默认键；插件调用 <code>host.hotkey.register</code> 注册并接收 <code>hotkey.trigger</code> 推送。</p>
+          </div>
+        </header>
+
+        <div class="subblock">
+          <div class="subblock-head">
+            <h3>manifest 声明的热键</h3>
+            <span class="pill pill-muted">默认键</span>
+          </div>
+          <ul class="declared-list" id="hotkey-declared"></ul>
+          <p class="note note-tight">默认键避开系统常用组合（<code>Ctrl+Shift+F9</code> / <code>Ctrl+Shift+F10</code>）。冲突仲裁、用户改绑 / 禁用 / 恢复默认均由宿主设置页统一管理；本插件不提供改绑 UI。热键在插件停用 / 卸载 / 更新时由宿主释放。</p>
+        </div>
+
+        <div class="subblock">
+          <div class="subblock-head">
+            <h3>当前状态</h3>
+            <span class="pill pill-muted" id="hotkey-summary">读取中…</span>
+          </div>
+          <p class="note note-tight" id="hotkey-role-note">正在确认当前表面…</p>
+          <div class="hotkey-list" id="hotkey-list" aria-live="polite"></div>
+          <div class="actions actions-wrap">
+            <button id="btn-hotkey-register" class="btn btn-primary" type="button" data-needs-host="hotkey.global" hidden>
+              <span data-icon="keyboard" aria-hidden="true"></span>注册 / 重试热键
+            </button>
+            <button id="btn-hotkey-refresh" class="btn btn-ghost" type="button" data-needs-host="hotkey.global">
+              <span data-icon="refresh" aria-hidden="true"></span>刷新状态
+            </button>
+            <button id="btn-open-sidebar" class="btn btn-primary" type="button" data-needs-host="surface" hidden>
+              <span data-icon="sidebar" aria-hidden="true"></span>打开侧栏并启用热键
+            </button>
+            <button id="btn-open-window" class="btn btn-ghost" type="button" data-needs-host="surface">
+              <span data-icon="window" aria-hidden="true"></span><span id="btn-open-window-label">打开独立窗口</span>
+            </button>
+          </div>
+          <div class="result" id="hotkey-result" data-state="idle" role="status" aria-live="polite"></div>
+          <div class="result" id="surface-result" data-state="idle" role="status" aria-live="polite"></div>
+        </div>
+
+        <div class="subblock">
+          <div class="subblock-head">
+            <h3>最近热键触发</h3>
+            <span class="pill pill-muted">hotkey.trigger → 本页 handler</span>
+          </div>
+          <p class="note note-tight">宿主按下热键后会把 <code>hotkey.trigger</code> 推送给该插件，由 <code>register(..., handler)</code> 登记的回调处理（回调由宿主在页面侧调用）。<code>notify-demo</code> 发演示通知；<code>toggle-play</code> 播放 / 停止内置音频。</p>
+          <ol class="trigger-log" id="hotkey-trigger-log"></ol>
+          <p class="empty-line" id="hotkey-trigger-empty">尚未收到热键触发。在桌面客户端中按 <code>Ctrl+Shift+F10</code>（或你在宿主设置里改绑后的键）即可在这里看到结果。</p>
+        </div>
+      </section>
+
+      <!-- 3. 打开外链 -->
+      <section class="card" id="card-external" data-card="external" aria-labelledby="external-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="external" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="external-title">打开外链 <code>openExternal</code></h2>
+            <p class="card-desc">只接受 <code>https://</code> 链接，交给系统默认浏览器打开；插件页面本身不发起任何网络请求。</p>
+          </div>
+        </header>
+        <div class="field">
+          <label for="external-url">https 链接</label>
+          <input id="external-url" class="input mono" type="url" inputmode="url" autocomplete="off" spellcheck="false" placeholder="https://..." value="https://www.eveonline.com">
+        </div>
+        <div class="actions actions-wrap">
+          <button id="btn-external-open" class="btn btn-primary" type="button" data-needs-host="external.open">
+            <span data-icon="external" aria-hidden="true"></span>打开外链
+          </button>
+          <button type="button" class="btn btn-chip example-link" data-url="https://www.eveonline.com" data-needs-host="external.open">EVE Online 官网</button>
+          <button type="button" class="btn btn-chip example-link" data-url="https://esi.evetech.net/ui/" data-needs-host="external.open">ESI API 文档</button>
+        </div>
+        <div class="result" id="external-result" data-state="idle" role="status" aria-live="polite"></div>
+        <p class="note">仅支持 <code>https://</code>（≤2048 字符）；<code>http:</code> / <code>file:</code> / <code>javascript:</code> / <code>data:</code> / 自定义协议、userinfo（<code>user@host</code>）、空白 / 控制字符 / 反斜杠都会被拒绝。打开外链不要求二次确认，不提供自定义协议或内嵌浏览器；非法链接不会到达系统打开器。日志 / 结果只记录去掉查询串和片段后的地址。</p>
+      </section>
+
+      <!-- 4. 文件选择（只读） -->
+      <section class="card" id="card-pick" data-card="pick" aria-labelledby="pick-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="file" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="pick-title">选择文件（只读） <code>file.pickRead</code></h2>
+            <p class="card-desc">由系统文件对话框让用户挑选文件；宿主读入内存并返回 base64，插件只预览、不写回。</p>
+          </div>
+        </header>
+        <div class="pick-options">
+          <label class="check" for="pick-multiple">
+            <input id="pick-multiple" type="checkbox" checked>
+            <span>允许多选（<code>multiple:true</code>；关闭则最多 1 个）</span>
+          </label>
+          <label class="select-label" for="pick-accept">
+            <span>对话框过滤器 <code>accept</code></span>
+            <select id="pick-accept" class="select">
+              <option value="any">全部类型（不限制）</option>
+              <option value="text">文本（txt / md / json / csv / log）</option>
+              <option value="image">图片（png / jpg / jpeg / gif / webp）</option>
+              <option value="audio">音频（wav / mp3 / ogg）</option>
+            </select>
+          </label>
+        </div>
+        <div class="actions">
+          <button id="btn-pick-files" class="btn btn-primary" type="button" data-needs-host="file.pickRead">
+            <span data-icon="file" aria-hidden="true"></span>选择文件（只读）
+          </button>
+        </div>
+        <div class="result" id="pick-result" data-state="idle" role="status" aria-live="polite"></div>
+        <div class="picked-files" id="pick-files"></div>
+        <p class="note">只读且仅内存处理：当前默认最多 <strong>4</strong> 个文件、单文件 ≤ <strong>16 MiB</strong>（超限由宿主返回 <code>TOO_MANY_FILES</code> / <code>FILE_TOO_LARGE</code>）。返回项只有 <code>{name, size, mime?, dataBase64}</code>，<strong>不暴露真实路径</strong>；本 demo 只解码 base64 的<strong>前缀</strong>做预览（文本前 8 行 / 二进制前 32 字节摘要），不展示 base64 全文、不写回、不上传、不落盘。<code>accept</code> 只是系统对话框过滤器，不是安全边界。</p>
+      </section>
+
+      <!-- 5. 专属目录 -->
+      <section class="card" id="card-fs" data-card="fs" aria-labelledby="fs-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="folder" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="fs-title">插件专属目录 <code>host.fs.*</code></h2>
+            <p class="card-desc">在 <code>%APPDATA%/YBBubble/plugins/official.sample-capabilities/data</code> 下读写；仅相对 POSIX 路径，越界由宿主拒绝。</p>
+          </div>
+        </header>
+        <div class="subblock">
+          <div class="subblock-head">
+            <h3>文件 · <code>writeFile / readFile / delete</code></h3>
+            <span class="pill pill-muted">UTF-8 文本</span>
+          </div>
+          <div class="field">
+            <label for="fs-path">相对路径（默认 <code>notes/demo.txt</code>）</label>
+            <input id="fs-path" class="input mono" type="text" autocomplete="off" spellcheck="false" placeholder="notes/demo.txt" value="notes/demo.txt">
+          </div>
+          <div class="field">
+            <label for="fs-content">写入内容（文本）</label>
+            <textarea id="fs-content" class="input textarea mono" rows="4" spellcheck="false">这是「系统能力演示」写入插件专属数据目录的演示笔记。
+
+- 位置：%APPDATA%/YBBubble/plugins/official.sample-capabilities/data
+- 读写均经 host.fs.*（writeFile 原子写）
+- 卸载默认保留数据；可在宿主插件页清理</textarea>
+          </div>
+          <div class="actions actions-wrap">
+            <button id="btn-fs-write" class="btn btn-primary" type="button" data-needs-host="fs">
+              <span data-icon="file" aria-hidden="true"></span>写入文件
+            </button>
+            <button id="btn-fs-read" class="btn btn-ghost" type="button" data-needs-host="fs">
+              <span data-icon="file" aria-hidden="true"></span>读取文件
+            </button>
+            <button id="btn-fs-delete" class="btn btn-danger-ghost" type="button" data-needs-host="fs">
+              <span data-icon="trash" aria-hidden="true"></span>删除文件
+            </button>
+          </div>
+        </div>
+
+        <div class="subblock">
+          <div class="subblock-head">
+            <h3>目录 · <code>mkdir / list</code></h3>
+            <span class="pill pill-muted">data 根内</span>
+          </div>
+          <div class="field">
+            <label for="fs-dir">目录路径（留空 = 数据根目录；默认 <code>notes</code>）</label>
+            <input id="fs-dir" class="input mono" type="text" autocomplete="off" spellcheck="false" placeholder="notes" value="notes">
+          </div>
+          <div class="actions actions-wrap">
+            <button id="btn-fs-mkdir" class="btn btn-ghost" type="button" data-needs-host="fs">
+              <span data-icon="folder" aria-hidden="true"></span>创建目录
+            </button>
+            <button id="btn-fs-list" class="btn btn-ghost" type="button" data-needs-host="fs">
+              <span data-icon="list" aria-hidden="true"></span>列出目录
+            </button>
+          </div>
+        </div>
+
+        <div class="result" id="fs-result" data-state="idle" role="status" aria-live="polite"></div>
+        <div class="fs-output" id="fs-output" hidden>
+          <div class="fs-entries" id="fs-entries"></div>
+          <div class="fs-preview-wrap" id="fs-preview-wrap" hidden>
+            <div class="fs-preview-head"><span>读取预览</span><span class="muted" id="fs-preview-meta"></span></div>
+            <pre class="preview" id="fs-preview" tabindex="0"></pre>
+          </div>
+        </div>
+        <p class="note">数据落在<strong>专属目录</strong>（不是仓库、不是工作区）：<code>%APPDATA%/YBBubble/plugins/official.sample-capabilities/data</code>。只接受相对 POSIX 路径；绝对路径、<code>..</code>、盘符、反斜杠、冒号 / ADS、NUL / 控制字符、保留设备名、<code>a//b</code>、尾随点 / 空格与 symlink 逃逸都会被宿主以 <code>PATH_OUT_OF_SCOPE</code>（带 <code>details.reason</code>）拒绝——本 demo 不提供越界预设，也不会向真实宿主发送穿越路径。写入为原子写（临时文件 + rename）；单次读 / 写 ≤64 MiB（传输上限，非配额）；<strong>卸载默认保留数据</strong>（<code>deleteData=false</code>），需清空时使用宿主插件页的清理入口。</p>
+      </section>
+
+      <!-- 6. 音频 -->
+      <section class="card" id="card-audio" data-card="audio" aria-labelledby="audio-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="volume" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="audio-title">本地音频播放 <code>audio.play</code></h2>
+            <p class="card-desc">只播放本地 WAV / MP3 / OGG：包内 <code>ui/assets/</code>（plugin-asset）或专属 data 目录（plugin-data）。每插件单实例。</p>
+          </div>
+        </header>
+        <div class="field">
+          <label for="audio-asset">内置提示音（plugin-asset，来自 <code>ui/assets/</code>）</label>
+          <select id="audio-asset" class="select"></select>
+          <p class="field-meta" id="audio-asset-meta"></p>
+        </div>
+        <div class="actions actions-wrap">
+          <button id="btn-audio-play" class="btn btn-primary" type="button" data-needs-host="audio.play">
+            <span data-icon="play" aria-hidden="true"></span>播放内置音频
+          </button>
+          <button id="btn-audio-stop" class="btn btn-ghost" type="button" data-needs-host="audio.play">
+            <span data-icon="square" aria-hidden="true"></span>停止播放
+          </button>
+          <button id="btn-audio-data-demo" class="btn btn-ghost" type="button" data-needs-host="audio.play" title="运行时合成 WAV → host.fs.writeFile 到 audio/demo-tone.wav → audio.play(plugin-data)">
+            <span data-icon="zap" aria-hidden="true"></span>写入 WAV 到专属目录并播放
+          </button>
+        </div>
+        <div class="audio-state" id="audio-state" data-state="idle" role="status" aria-live="polite">
+          <span class="pill pill-muted" id="audio-state-pill">未播放</span>
+          <span class="audio-state-text" id="audio-state-text">当前没有播放中的音频。</span>
+        </div>
+        <div class="result" id="audio-result" data-state="idle" role="status" aria-live="polite"></div>
+        <p class="note">仅播放本地 <strong>WAV / MP3 / OGG</strong>（宿主校验扩展名与文件头）；每插件同时<strong>单实例</strong>：新 <code>play</code> 会替换旧播放；<code>stop()</code> 停当前、<code>stop(id)</code> 仅 id 命中才停（幂等）。当前版本<strong>无</strong>麦克风 / 系统音频采集、<strong>无</strong>音量 / 设备控制、<strong>无</strong> URL 播放、<strong>无</strong>「播放结束」事件——本页按内置时长估算「已结束」，停止按钮始终可停掉本插件当前播放。音频状态经 KV <code>runtime.audio</code> 在侧栏 / 窗口间同步。真实听感与设备错误（无声卡、解码失败）以桌面端为准。</p>
+      </section>
+
+      <!-- 7. 操作日志 -->
+      <section class="card" id="card-log" data-card="log" aria-labelledby="log-title">
+        <header class="card-head">
+          <span class="card-icon" data-icon="list" aria-hidden="true"></span>
+          <div class="card-heading">
+            <h2 id="log-title">操作日志 <code>host.log</code></h2>
+            <p class="card-desc">每个操作的结果 / 错误都在这里留一行（最多 30 条，仅本页内存）。只记录能力、结果与错误码 / reason。</p>
+          </div>
+        </header>
+        <div class="actions">
+          <button id="btn-log-clear" class="btn btn-ghost btn-small" type="button">
+            <span data-icon="trash" aria-hidden="true"></span>清空日志
+          </button>
+        </div>
+        <ol class="op-log" id="log-list"></ol>
+        <p class="empty-line" id="log-empty">暂无操作记录。试试上面的任一能力，或按热键 <code>Ctrl+Shift+F10</code>。</p>
+        <p class="note">脱敏约定：不记录通知标题 / 正文、文件内容、base64 全文、所选文件的真实路径（宿主本身也不返回）、完整 URL 的查询串 / 片段，也不记录任何 token / 凭据；错误只展示 code、reason 与脱敏后的 message。页面不读取 cookie / localStorage / sessionStorage。</p>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <p class="footer-context" id="host-context">宿主上下文：等待 host.getContext()…</p>
+      <p class="footer-note">YBBubble 官方样例 · 纯 UI zip（manifest.json + ui/**）· 不联网 / 无远程资源 / 不接触 token · 全部系统能力经 <code>window.ybbubbleHost</code></p>
+    </footer>
+  </div>
+</body>
+</html>
