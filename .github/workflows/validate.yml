@@ -33,3 +33,33 @@ jobs:
         run: python tools/build_zip.py
       - name: Static checks (source + zip)
         run: python tools/check_static.py --zip "dist/${{ matrix.sample }}.zip"
+
+  validate-react:
+    name: sample-react-sidebar
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: sample-react-sidebar
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: sample-react-sidebar/package-lock.json
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install npm dependencies
+        run: npm ci
+      - name: Typecheck
+        run: npm run typecheck
+      - name: Build static ui (dist/ui)
+        run: npm run build
+      - name: Build plugin zip
+        run: python tools/build_zip.py
+      - name: Static checks (source + build output + zip)
+        run: python tools/check_static.py --zip dist/sample-react-sidebar.zip

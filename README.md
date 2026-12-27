@@ -1,11 +1,12 @@
 # YBBubble 插件示例
 
-YBBubble 官方维护的插件示例集合，包含 4 个可直接构建、本地安装、对照学习的**纯 UI 插件**：每个样例由 `manifest.json` + `ui/**` 组成，没有前端构建步骤，也没有第三方运行时依赖；插件运行时的宿主能力由客户端注入的 `window.ybbubbleHost` 提供。
+YBBubble 官方维护的插件示例集合，包含 5 个可直接构建、本地安装、对照学习的**纯 UI 插件**：前 4 个由手写静态 `manifest.json` + `ui/**` 组成，没有前端构建步骤；第 5 个 [`sample-react-sidebar`](sample-react-sidebar/) 用 React + Vite + TypeScript 构建，但最终仍只产出静态 `ui/**`。5 个样例在运行时都没有 Node 或第三方运行时依赖，宿主能力由客户端注入的 `window.ybbubbleHost` 提供。
 
 这些样例是当前插件 API 1.0 的参考实现，不是 SDK：你可以复制、裁剪、改造后作为自己插件的起点。
 
 - 文档站：<https://3v-tech.github.io/ybbubble-plugin-docs/>
 - 官方样例导览：<https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/>
+- React/Vite 开发指南：<https://3v-tech.github.io/ybbubble-plugin-docs/guide/react-vite/>
 - 本仓库：<https://github.com/3v-tech/ybbubble-plugin-sample>
 
 ## 样例一览
@@ -16,8 +17,9 @@ YBBubble 官方维护的插件示例集合，包含 4 个可直接构建、本�
 | [`sample-sidebar-api`](sample-sidebar-api/) | 侧栏账号与角色：账号、只读权限、角色报告、ESI 档案、报告汇总、KV 偏好、可选通知 | `sidebar` | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
 | [`sample-overlay-voice`](sample-overlay-voice/) | 置顶语音 HUD：连接/频道/成员、紧凑/展开、多开 KV 同步、可选断开通知 | `overlay`（置顶、可多开、默认点击穿透） | `notify.send`、`hotkey.global` | 无 | `voice.connection.changed`、`voice.channel.changed`、`voice.members.changed`、`client.lifecycle` |
 | [`sample-data-panel`](sample-data-panel/) | 角色数据面板：同一页面适配侧栏与独立窗口，角色报告、ESI 档案补全、名称速查、报告汇总、收藏与偏好 | `sidebar` + `window`（可多开） | `notify.send` | `platform.me.read`、`platform.characters.read`、`platform.esi.read` | 无 |
+| [`sample-react-sidebar`](sample-react-sidebar/) | **React + Vite + TypeScript** 侧栏便签：读取上下文、`host.kv` 保存便签与紧凑偏好、无宿主降级 | `sidebar` | 无 | 无 | 无 |
 
-- 四个样例的 `origins` 都是 `[]`，都不直连网络、不接触 token；`platformScopes` 非空的样例只通过 `host.platform.request` 读取平台数据。
+- 五个样例的 `origins` 都是 `[]`，都不直连网络、不接触 token；`platformScopes` 非空的样例只通过 `host.platform.request` 读取平台数据。`sample-react-sidebar` 是框架构建类样例，只使用默认的 `host.getContext` / `host.kv`，无额外权限声明。
 - 热键：`sample-capabilities` 声明 `notify-demo`（默认 `Ctrl+Shift+F10`）与 `toggle-play`（默认 `Ctrl+Shift+F9`）；`sample-overlay-voice` 声明 `toggle-compact`（默认 `Ctrl+Alt+Shift+H`）。
 - 更细的样例说明、推荐阅读顺序与改造建议见文档站[官方样例导览](https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/)。
 
@@ -27,7 +29,7 @@ YBBubble 官方维护的插件示例集合，包含 4 个可直接构建、本�
 ybbubble-plugin-sample/
 ├─ README.md
 ├─ .gitignore
-├─ .github/workflows/validate.yml    # CI：对 4 个样例执行构建 + 静态检查
+├─ .github/workflows/validate.yml    # CI：对 5 个样例执行构建 + 静态检查（React 样例含 npm ci / typecheck / build）
 ├─ sample-capabilities/
 │  ├─ manifest.json                  # 进入 ZIP
 │  ├─ ui/                            # 进入 ZIP：index.html / core.js / app.js / styles.css / icon.svg / assets/*.wav
@@ -46,21 +48,29 @@ ybbubble-plugin-sample/
 │  ├─ ui/
 │  ├─ tools/{build_zip.py, check_static.py}
 │  └─ README.md
-└─ sample-overlay-voice/
+├─ sample-overlay-voice/
+│  ├─ manifest.json
+│  ├─ ui/
+│  ├─ tools/{build_zip.py, check_static.py}
+│  └─ README.md
+└─ sample-react-sidebar/           # React + Vite + TypeScript 构建类样例
    ├─ manifest.json
-   ├─ ui/
+   ├─ index.html / vite.config.ts / tsconfig.json / package.json / package-lock.json
+   ├─ public/icon.svg
+   ├─ src/{main.tsx, App.tsx, host.ts, state.ts, styles.css}
    ├─ tools/{build_zip.py, check_static.py}
-   └─ README.md
+   └─ README.md                   # 构建产物 dist/ui → ZIP 内 ui/**
 ```
 
 - 进入 ZIP 的永远只有 `manifest.json` 与 `ui/**`；`tools/`、`README.md`、`dist/` 不进入 ZIP。
-- `ui/` 下的页面为纯静态 HTML/CSS/JS，无构建步骤；`core.js` 是纯逻辑层，`app.js` 是 DOM/交互层。
+- 前 4 个样例的 `ui/` 为手写纯静态 HTML/CSS/JS，无构建步骤；`core.js` 是纯逻辑层，`app.js` 是 DOM/交互层。
+- `sample-react-sidebar` 的 `ui/**` 由 `npm run build` 从 `src/**` 构建到 `dist/ui/**` 后再映射进 ZIP；源码、`node_modules/`、`package.json`、`vite.config.ts`、`tools/` 均不进入 ZIP。开发方式见文档站 [React/Vite 开发指南](https://3v-tech.github.io/ybbubble-plugin-docs/guide/react-vite/)。
 - `dist/`、`__pycache__/` 等产物已在 `.gitignore` 中忽略。
 
 ## 环境要求
 
 - **Python 3**（构建、静态检查与音频生成脚本只用标准库，无需 `pip install`；本仓库在 Python 3.12 上验证）。
-- **不需要** Node.js、npm 或其他编译/构建工具链，也不需要网络。
+- 前 4 个样例**不需要** Node.js、npm 或其他编译/构建工具链，也不需要网络；`sample-react-sidebar` 需要 **Node.js ≥ 22.12 + npm**（仅构建期需要，运行期仍是纯静态 `ui/**`；`npm ci` 首次安装依赖需要网络）。
 - **YBBubble 桌面客户端**：用于真实安装与运行；浏览器直接打开 `ui/index.html` 只能看到「未检测到宿主」的降级提示，不会显示假数据。
 
 ## 构建与静态检查
@@ -85,9 +95,10 @@ python tools/check_static.py --zip dist/sample-sidebar-api.zip
 | `sample-capabilities` | `python tools/build_zip.py` | `dist/sample-capabilities.zip` | `python tools/check_static.py --zip dist/sample-capabilities.zip` |
 | `sample-data-panel` | `python tools/build_zip.py` | `dist/sample-data-panel.zip` | `python tools/check_static.py --zip dist/sample-data-panel.zip` |
 | `sample-overlay-voice` | `python tools/build_zip.py` | `dist/sample-overlay-voice.zip` | `python tools/check_static.py --zip dist/sample-overlay-voice.zip` |
+| `sample-react-sidebar` | `npm ci && npm run build && python tools/build_zip.py` | `dist/sample-react-sidebar.zip` | `python tools/check_static.py --zip dist/sample-react-sidebar.zip` |
 
 - `build_zip.py` 输出 ZIP 路径、大小、SHA-256 与条目清单；同一内容重复构建得到相同字节。支持 `--out <路径>` 自定义输出、`--quiet` 只写文件不打印条目。
-- `check_static.py` 通过时打印 `RESULT: PASS`；它检查 manifest、CSP、无内联脚本/远程资源、宿主桥使用面、ZIP 顶层允许清单以及与源文件逐字节一致等。它不能替代真实客户端验证。
+- `check_static.py` 通过时打印 `RESULT: PASS`；前 4 个样例检查 manifest、CSP、无内联脚本/远程资源、宿主桥使用面、ZIP 顶层允许清单以及与源文件逐字节一致等。`sample-react-sidebar` 的 `check_static.py` 检查源码、`dist/ui/**` 构建产物（CSP/相对资源引用/高危调用）与 ZIP（与 `dist/ui/**` 逐字节一致）；它必须先 `npm run build`，且同样不能替代真实客户端验证。
 - 仅 `sample-capabilities` 需要重建音频时：
 
 ```powershell
@@ -98,11 +109,11 @@ python tools/gen_audio.py           # 重新生成 ui/assets/chime.wav、beep.wa
 
 ## 编写交互的注意事项
 
-- **保存/提交类交互不要依赖表单提交**：插件页面（`window` / `overlay` 独立 WebView、`sidebar` 同层 sandbox iframe）的响应带冻结 CSP `form-action 'none'`，侧栏 iframe 的 `sandbox` 也不含 `allow-forms`，因此 `<form>` 提交、`<button type="submit">` 与 `submit` 事件监听都不可用（表现为点了「保存」没反应、状态一直「未保存」、KV 没有写入）。请用普通 `<button type="button">` + `click` 监听，输入框/下拉框/复选框的值由 JS 读取；不要指望按 Enter 提交。四个样例的 `tools/check_static.py` 都会拦截对表单提交的依赖（并要求每个 `<button>` 显式 `type="button"`），写法可参考 `sample-sidebar-api` 的「保存设置」。
+- **保存/提交类交互不要依赖表单提交**：插件页面（`window` / `overlay` 独立 WebView、`sidebar` 同层 sandbox iframe）的响应带冻结 CSP `form-action 'none'`，侧栏 iframe 的 `sandbox` 也不含 `allow-forms`，因此 `<form>` 提交、`<button type="submit">` 与 `submit` 事件监听都不可用（表现为点了「保存」没反应、状态一直「未保存」、KV 没有写入）。请用普通 `<button type="button">` + 点击监听，输入框/下拉框/复选框的值由 JS/React 受控状态读取；不要指望按 Enter 提交。五个样例的 `tools/check_static.py` 都会拦截对表单提交的依赖（并要求每个 `<button>` 显式 `type="button"`），写法可参考 `sample-sidebar-api` 的「保存设置」与 `sample-react-sidebar` 的「保存便签」。
 
 ## 本地安装
 
-1. 在样例目录执行 `python tools/build_zip.py`，得到 `dist/<sample>.zip`。
+1. 在样例目录执行 `python tools/build_zip.py`，得到 `dist/<sample>.zip`（`sample-react-sidebar` 请先执行 `npm ci && npm run build`）。
 2. 打开 YBBubble 客户端 → **插件页 → 已安装 → 安装本地插件**。弹窗默认「本地 ZIP」，选择该 ZIP 并点击「下一步」（选择步骤顶部还可切换「远端 URL」，见第 6 步）。
 3. 选择步骤警告标题为「本地插件为未认证来源」，正文为「无法确认来源与安全性，请仅安装你信任的来源。」。确认步骤标题为「确认安装未认证插件」，不再重复显示未认证警告（风险由选择步骤警告与勾选承担），会展示名称、版本、发布者、简介（只显示一行，完整内容可悬停查看）与实际声明的权限；本地安装的 ZIP **未经过平台签名**，来源为**未认证**；必须勾选强风险确认（风险由你自行承担）后才能继续安装。首次安装不显示覆盖提示；已安装同 ID 时会显示「已安装 vX；继续将覆盖为 vY，并保留现有数据。」。请只安装你信任的来源。
 4. 安装后插件默认启用：`sidebar` 样例会出现在右侧栏；`window` 可由插件界面内的按钮或 rail 右键菜单打开；`overlay` 只能由插件调用 `host.surface.open` 打开——当前主界面没有窗口/浮层管理面板，详见 [`sample-overlay-voice`](sample-overlay-voice/) 的说明。
@@ -118,7 +129,7 @@ python tools/gen_audio.py           # 重新生成 ui/assets/chime.wav、beep.wa
 
 ## 安全与隐私
 
-- 四个样例都**不接触登录凭据或 token**，都声明 `origins: []`、不直连网络（CSP `connect-src 'none'`），也不使用 `localStorage` / `sessionStorage` / `IndexedDB`。
+- 五个样例都**不接触登录凭据或 token**，都声明 `origins: []`、不直连网络（CSP `connect-src 'none'`），也不使用 `localStorage` / `sessionStorage` / `IndexedDB`。`sample-react-sidebar` 只通过 `host.getContext` 展示上下文、通过 `host.kv` 保存便签与偏好；React/Vite 仅在构建期使用。
 - 平台数据只经 `host.platform.request` 读取，是否放行由宿主按 `manifest` 的 `platformScopes` 与当前账号的真实权限决定；样例不绕过 403/429，也不伪造数据。
 - 偏好与收藏只保存在 `host.kv`；文件选择只在内存中做前缀预览，不落盘、不上传；音频只播放包内或插件专属目录中的本地文件；外链只通过 `host.openExternal` 打开 `https://` 地址。
 - 安装入口支持本地 ZIP、远端 URL 与本机回环链接：远端下载的包同样按未签名本地包处理；本地链接只发起请求，必须由用户在客户端弹窗确认，**不会静默安装**；请勿在链接中放入敏感 token。
@@ -129,6 +140,7 @@ python tools/gen_audio.py           # 重新生成 ui/assets/chime.wav、beep.wa
 
 - [快速开始：5 分钟写出第一个插件](https://3v-tech.github.io/ybbubble-plugin-docs/guide/getting-started/)
 - [官方样例导览](https://3v-tech.github.io/ybbubble-plugin-docs/guide/samples/)
+- [React/Vite 开发指南](https://3v-tech.github.io/ybbubble-plugin-docs/guide/react-vite/)
 - [manifest.json 参考](https://3v-tech.github.io/ybbubble-plugin-docs/guide/manifest/)
 - [Host Bridge API（`window.ybbubbleHost`）](https://3v-tech.github.io/ybbubble-plugin-docs/reference/host-bridge/)
 - [界面与驻留区（sidebar / window / overlay）](https://3v-tech.github.io/ybbubble-plugin-docs/guide/surfaces-and-ui/)

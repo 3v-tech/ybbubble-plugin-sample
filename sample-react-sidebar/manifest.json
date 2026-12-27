@@ -1,0 +1,52 @@
+{
+  "schemaVersion": "1.0",
+  "apiVersion": "1.0",
+  "id": "official.sample-react-sidebar",
+  "name": "React 样例 · 侧栏便签",
+  "version": "1.0.0",
+  "minClientVersion": "1.0.0",
+  "description": "用 React + Vite + TypeScript 构建的侧栏便签：读取当前上下文，把便签与紧凑偏好保存到 host.kv，演示无宿主降级与不依赖表单提交的保存方式。",
+  "author": "YBBubble 官方",
+  "publisher": {
+    "id": "official"
+  },
+  "license": "Proprietary",
+  "entry": "ui/index.html",
+  "icon": "ui/icon.svg",
+  "ui": {
+    "dir": "ui/"
+  },
+  "logic": null,
+  "surfaces": {
+    "sidebar": [
+      {
+        "id": "main",
+        "title": "侧栏便签"
+      }
+    ]
+  },
+  "platformScopes": [],
+  "capabilities": [],
+  "origins": [],
+  "hotkeys": [],
+  "events": [],
+  "settings": {
+    "schema": {
+      "type": "object",
+      "description": "侧栏便签内容与紧凑偏好（由插件 UI 经 host.kv 读写；此 schema 仅声明字段语义）",
+      "properties": {
+        "note": {
+          "type": "string",
+          "maxLength": 500,
+          "default": "",
+          "description": "便签文本，最多 500 字"
+        },
+        "compact": {
+          "type": "boolean",
+          "default": false,
+          "description": "紧凑模式：缩小间距与字号"
+        }
+      }
+    }
+  }
+}
