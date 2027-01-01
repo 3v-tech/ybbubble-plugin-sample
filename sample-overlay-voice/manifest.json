@@ -3,9 +3,9 @@
   "apiVersion": "1.0",
   "id": "official.sample-overlay-voice",
   "name": "语音 HUD",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "minClientVersion": "1.0.0",
-  "description": "置顶语音浮窗：显示当前语音状态与频道成员，记住显示偏好并在多个浮窗间同步；可用快捷键切换紧凑/展开。",
+  "description": "置顶语音浮窗：显示当前语音状态与频道成员，记住显示偏好并在多个浮窗间同步；可用快捷键切换紧凑/展开，并附控制面板侧栏一键打开/隐藏浮层。",
   "author": "YBBubble 官方",
   "publisher": {
     "id": "official"
@@ -18,6 +18,12 @@
   },
   "logic": null,
   "surfaces": {
+    "sidebar": [
+      {
+        "id": "control",
+        "title": "语音 HUD 控制"
+      }
+    ],
     "overlay": [
       {
         "id": "hud",

@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- 与约定 CSP（无 origins → connect-src 'none'）保持一致；宿主还会以响应头再下发同一 CSP。 -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'"
+    >
+    <title>语音 HUD 控制</title>
+    <link rel="stylesheet" href="./control.css">
+    <script defer src="./control.js"></script>
+  </head>
+  <body>
+    <main id="control-root" class="control-root" aria-label="语音 HUD 控制面板">
+      <header class="panel-head">
+        <span class="eyebrow">YBBubble 官方样例</span>
+        <h1>语音 HUD 控制</h1>
+        <p class="subtitle">侧栏控制面板 · 桥连接正常</p>
+      </header>
+
+      <section class="card" aria-label="浮层状态与上下文">
+        <div class="card-title-row">
+          <h2>当前上下文</h2>
+          <span class="badge" id="bridge-badge" data-tone="info">检测中</span>
+        </div>
+        <p class="mono-line" id="context-info">正在读取宿主上下文…</p>
+        <p class="hint" id="context-detail"></p>
+      </section>
+
+      <section class="card" aria-label="浮层控制">
+        <h2>浮层控制</h2>
+        <p class="body-text">
+          语音 HUD 是透明置顶圆角卡片，默认处于 <strong>click-through（鼠标穿透）</strong>模式：
+          穿透时鼠标点击会直接穿过浮层落到下层窗口，因此浮层上的按钮此时点不到。
+        </p>
+        <div class="button-grid">
+          <button type="button" class="btn btn-primary" id="btn-open">打开 / 显示语音浮层</button>
+          <button type="button" class="btn" id="btn-focus">聚焦浮层</button>
+          <button type="button" class="btn" id="btn-hide">隐藏浮层</button>
+          <button type="button" class="btn btn-ghost" id="btn-refresh-context">刷新上下文</button>
+        </div>
+        <div class="status-box" id="action-status" data-tone="info" role="status" aria-live="polite">
+          <p class="status-message" id="action-message">点击「打开 / 显示语音浮层」在桌面显示 HUD。</p>
+          <p class="status-detail" id="action-detail"></p>
+        </div>
+      </section>
+
+      <section class="card" aria-label="交互模式与更多操作">
+        <h2>鼠标穿透 / 可交互切换</h2>
+        <p class="body-text">
+          浮层交互模式不能由桥接口切换（桥 <code>surface.*</code> 只有
+          <code>open / focus / close / setUnread</code>）。请到客户端
+          <strong>「插件 → 已安装 → 语音 HUD → 窗口与浮层」</strong>面板切换
+          「鼠标穿透 ↔ 可交互」，也可在那里执行置顶开关、重置位置、显示/隐藏与彻底销毁实例。
+        </p>
+        <ul class="notes-list">
+          <li>「隐藏浮层」调用 <code>surface.close</code>：仅隐藏窗口（保留页面实例），再次打开即恢复显示；彻底释放请用「窗口与浮层」面板的销毁。</li>
+          <li>「聚焦浮层」调用 <code>surface.focus</code>：overlay 按宿主契约不抢键盘焦点，实际效果为显示并置前。</li>
+          <li>三个控制按钮固定操作实例 <code>id="hud"</code> 的 <code>instanceId="1"</code>，重复点击「打开」不会堆叠多个浮窗。</li>
+          <li>全局热键 <code>Ctrl+Alt+Shift+H</code> 在至少一个 surface（侧栏或浮层）存活时有效，用于切换紧凑/展开；与语音 PTT 键冲突会被拒绝（<code>PTT_CONFLICT</code>）。</li>
+          <li>登录后才恢复上次可见的 window/overlay；登出或切换账号会关闭浮层并使旧桥调用返回 <code>SESSION_CHANGED</code>。</li>
+        </ul>
+      </section>
+    </main>
+  </body>
+</html>

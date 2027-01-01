@@ -112,11 +112,11 @@ python -m http.server 8765 --directory dist/ui
 
 ## React / Vite 开发要点
 
-- **`base: './'` 不能省**：侧栏把插件页面挂在 `http://ybplugin.localhost/__iframe/<token>/ui/index.html` 下；默认 `base: '/'` 生成的 `/assets/...` 会 404。Vite 在 `base: './'` 下生成的脚本/样式与图片引用（`new URL(..., import.meta.url)`）是相对路径，侧栏、独立窗口、置顶浮层都能正确解析。
+- **始终保留 `base: './'`**：侧栏把插件页面挂在 `http://ybplugin.localhost/__iframe/<token>/ui/index.html` 下。新版宿主在 serve HTML/CSS 时已支持把常见根相对 `/assets/...` 重写为相对路径，但显式 `base: './'` 生成的相对脚本/样式与资源引用（`new URL(..., import.meta.url)`）不依赖重写规则，在侧栏、独立窗口、置顶浮层中都最稳。本样例 `vite.config.ts` 已显式配置 `base: './'`。
 - **只在构建阶段用框架**：插件运行在沙箱 WebView / iframe 中，没有 Node、SSR、构建服务器或 HMR。`vite dev` 的 WebSocket/本地地址会被冻结 CSP 的 `connect-src` 拦截；请用 `npm run build` 产物 + 重新打包安装迭代（或浏览器静态预览调样式）。
 - **不要内联脚本 / 远程资源 / 直连网络**：冻结 CSP 为 `default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; connect-src 'none'; object-src 'none'; base-uri 'none'; form-action 'none'; frame-src 'none'; worker-src 'none'`。Vite 生产构建默认只生成外链 `./assets/*.js` / `*.css`，本样例的配置与静态检查会拦截违规写法；不要引入依赖 Worker 的库、远程字体/CDN、`eval` / `new Function`。
 - **保存交互**：不要用 `<form>` / `type="submit"` / `onSubmit`；用普通 `<button type="button">` + `onClick` 调用 `host.kv.set`，并更新成功/失败/未保存状态。侧栏 `sandbox` 没有 `allow-forms` 也没有 `allow-modals`，`alert()` / `confirm()` / `prompt()` 在侧栏不可用，请用页面内状态或按钮表达。
-- **数据持久化**：用 `host.kv`（按「插件 + 当前账号」隔离）；不要用 `localStorage` / `sessionStorage` / `IndexedDB`（同源共享、不按账号隔离、卸载时不会按插件数据清理）。侧栏切走会被卸载，页面内存状态会丢，保存到 KV 后启动时读回。
+- **数据持久化**：用 `host.kv`（按「插件 + 当前账号」隔离）。侧栏 iframe 运行在 `sandbox="allow-scripts"` 的 **opaque origin** 下，`localStorage` / `sessionStorage` / `IndexedDB` 在浏览器沙箱中被禁用（访问会抛 `SecurityError`），插件之间也无法互读 DOM。切到聊天或折叠右栏时宿主只隐藏侧栏 iframe、不销毁；显式关闭侧栏标签、切换到另一插件且无其它存活 surface 时才释放。登出/切换账号会清理插件会话与旧桥上下文（旧页面桥调用返回 `SESSION_CHANGED`）。重要状态仍保存到 KV 后启动时读回。
 - **无宿主降级**：先判断 `window.ybbubbleHost` 是否存在，缺失时禁用依赖宿主的功能并显示说明；普通浏览器预览不能验证真实能力。
 - **打包边界**：只把 `manifest.json` + `dist/ui/**` 打成 ZIP，映射为 `ui/**`；不要把 `src/`、`node_modules/`、`package.json`、`vite.config.ts`、`tools/`、`README.md` 带进 ZIP；不要开启 `build.manifest`（会生成隐藏的 `.vite/manifest.json`）；图标放 `public/icon.svg`（≤256 KiB，格式仅 `.svg` / `.png` / `.webp` / `.ico`）。
 - **版本升级**：升级 React / Vite 后先跑 `npm run build` + `python tools/check_static.py --zip ...`，再在真实客户端安装验证；本样例锁定已验证版本（见 `package.json` / `package-lock.json`）。
@@ -125,7 +125,7 @@ python -m http.server 8765 --directory dist/ui
 
 | 用途 | 调用 | 说明 |
 |---|---|---|
-| 读取上下文 | `host.getContext()` | 返回 `{ pluginId, version, surface, instanceId }`；用于展示驻留区与实例 |
+| 读取上下文 | `host.getContext()` | 返回 `{ pluginId, version, surface, instanceId }` 及可选 `surfaceId`（当前 surface 声明 id）；用于展示驻留区与实例 |
 | 读取便签状态 | `host.kv.get("note.state.v1")` | 缺失或 `null` 时回退默认值 `{ note: "", compact: false }`；异常数据做防御式归一化 |
 | 保存便签状态 | `host.kv.set("note.state.v1", { note, compact })` | 受控输入 + 显式「保存便签」按钮；不写 token/平台数据 |
 
