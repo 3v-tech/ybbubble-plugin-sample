@@ -96,7 +96,7 @@ python tools/gen_audio.py           # 可选：重新生成（纯正弦波合成
 | 能力 / 命名空间 | 调用 |
 |---|---|
 | 通知 | `host.notify.send({ title, body })` |
-| 全局热键 | `host.hotkey.register`、`host.hotkey.list`（不在代码中主动 `unregister`，由宿主在停用/卸载/更新时释放） |
+| 全局热键 | `host.hotkey.register`、`host.hotkey.list`（不在代码中主动 `unregister`；热键在至少一个 surface 存活时有效，在关闭最后一个 surface、停用/卸载/更新或登出/切号时由宿主释放） |
 | 外链 | `host.openExternal(url)` |
 | 文件选择 | `host.dialog.openFiles(options)` |
 | 专属目录 | `host.fs.readFile`、`host.fs.writeFile`、`host.fs.list`、`host.fs.delete`、`host.fs.mkdir` |
@@ -111,7 +111,7 @@ python tools/gen_audio.py           # 可选：重新生成（纯正弦波合成
 - 音频只播放本地文件（包内 `assets/*.wav` 或专属目录内文件）；当前宿主不支持 URL 播放、麦克风/系统音频采集、音量/设备控制，也没有「播放结束」事件。
 - 通知被跳过（如总开关关闭、勿扰模式、单插件通知关闭）属于正常结果，不是错误；样例如实展示，不重试。
 - 专属目录不是仓库或工作区；数据目录位于客户端管理的插件数据区（Windows 下如 `%APPDATA%/YBBubble/plugins/official.sample-capabilities/data`，以宿主实际返回为准）。卸载默认保留数据，可在客户端插件页清理。
-- 热键由单实例侧栏承载是样例约定，不是宿主强制；若改为多实例注册，请让处理保持幂等。热键注册失败不阻塞页面上的通知、音频等按钮操作。
+- 热键由单实例侧栏承载是样例约定，不是宿主强制；若改为多实例注册，请让处理保持幂等。与客户端语音 PTT 键冲突时宿主拒绝注册/改绑（`HOTKEY_CONFLICT`，`details.reason="PTT_CONFLICT"`）。热键注册失败不阻塞页面上的通知、音频等按钮操作。
 - 样例 ID、`author`/`publisher` 与「YBBubble 官方」署名仅用于官方样例；复制改造时请替换身份字段并删掉不需要的能力声明。
 - `check_static.py` 只做静态与包结构检查，不能替代真实客户端中的系统权限、通知偏好、热键冲突与音频设备验证。
 

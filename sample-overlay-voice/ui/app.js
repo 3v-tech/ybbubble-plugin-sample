@@ -12,11 +12,17 @@
  *   overlay 默认 click-through：页面收不到鼠标/键盘，按钮只是「存在但点不到」——
  *   页面无法读取宿主当前 interaction 模式，因此不显示「当前可交互」硬状态；
  *   仅在收到 pointer 事件（或最近 3 秒内收到过）时提示「可交互 · 点击有效」。
- *   当前客户端主界面没有交互模式切换入口：请使用热键 Ctrl+Alt+Shift+H 切换紧凑/展开。
+ *   可到客户端「插件 → 已安装 → 语音 HUD → 窗口与浮层」切换穿透/可交互模式；
+ *   切换紧凑/展开也可用全局热键 Ctrl+Alt+Shift+H（至少一个 surface 存活时有效）。
  *   无指针输入时仍持续显示语音状态并响应事件/KV 同步；不依赖鼠标。
  */
 (function () {
   'use strict';
+
+  // 侧栏 iframe 已由 entry.js 重定向到 control.html；跳转完成前不启动 HUD 逻辑。
+  if (window.self !== window.top) {
+    return;
+  }
 
   var Core = window.SampleOverlayVoiceCore;
   if (!Core) {
@@ -435,7 +441,7 @@
     } else {
       interaction.textContent = '点击穿透中 · 可用热键切换紧凑/展开';
       interaction.setAttribute('data-tone', 'dim');
-      interaction.title = 'HUD 默认点击穿透（鼠标不拦截、不抢键盘焦点）；当前主界面没有交互模式切换入口。可用热键 Ctrl+Alt+Shift+H 切换紧凑/展开。';
+      interaction.title = 'HUD 默认点击穿透（鼠标不拦截、不抢键盘焦点）；可到客户端「插件 → 已安装 → 语音 HUD → 窗口与浮层」切换穿透/可交互。可用热键 Ctrl+Alt+Shift+H 切换紧凑/展开。';
     }
 
     renderSettings(view);

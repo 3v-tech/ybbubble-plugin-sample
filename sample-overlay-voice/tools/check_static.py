@@ -3,15 +3,19 @@
 
 检查项（任一项失败 exit 1）：
 1. manifest.json：UTF-8 无 BOM、无重复键/浮点；约定字段（id/version/entry/logic/publisher）；
-   surfaces 仅 overlay（hud/multiOpen/alwaysOnTop/transparent/defaultMonitor/interaction）；platformScopes=[]；
-   capabilities=notify.send + hotkey.global；hotkeys 一个 toggle-compact；events 四个约定 topic；
-   origins=[]；notifications.enabled；settings.schema 五个偏好字段与默认值。
-2. ui/index.html：CSP meta 与约定 CSP（无 origins）逐项一致；无 inline script/事件处理器/远程资源/
-   iframe/base/style；外部脚本 ./core.js + ./app.js、样式 ./styles.css；引用的 DOM id 均存在。
-3. ui/*.js / styles.css：无 eval / new Function / innerHTML / document.write / fetch / XHR /
+   surfaces 含 sidebar（control，字段仅 id/title 且 id 合法）+ overlay（hud/multiOpen/alwaysOnTop/
+   transparent/defaultMonitor/interaction）；platformScopes=[]；capabilities=notify.send + hotkey.global；
+   hotkeys 一个 toggle-compact；events 四个约定 topic；origins=[]；notifications.enabled；
+   settings.schema 五个偏好字段与默认值。
+2. ui/index.html 与 ui/control.html：CSP meta 与约定 CSP（无 origins）逐项一致；无 inline script/
+   事件处理器/远程资源/iframe/base/style；index.html 外部脚本 ./entry.js + ./core.js + ./app.js、
+   样式 ./styles.css，control.html 外部脚本 ./control.js、样式 ./control.css；引用的 DOM id 均存在。
+3. ui/*.js / styles.css / control.css：无 eval / new Function / innerHTML / document.write / fetch / XHR /
    WebSocket / localStorage / sessionStorage / cookie / postMessage / 动态 import / 凭据字面量；
-   无远程 URL / @import / url()；不调用 platform/* / fs / audio / openExternal / dialog / surface；
-   只使用已声明能力：events.* / kv.* / notify.send / hotkey.* / getContext / log；
+   无远程 URL / @import / url()；不调用 platform/* / fs / audio / openExternal / dialog；
+   HUD 页只使用 events.* / kv.* / notify.send / hotkey.* / getContext / log；
+   控制页 control.js 仅调用白名单内 surface.open / surface.focus / surface.close（参数用 type 非 kind）；
+   entry.js 在侧栏 iframe 重定向到 ./control.html；
    core.js 常量与 manifest / HTML 交叉核对（HOTKEY_ID / HOTKEY_DEFAULT / EVENT_TOPICS / 偏好键）。
 4. zip（--zip）：仅 manifest.json + ui/**（README/tools 不入包）；与源逐字节一致；
    无路径穿越/符号链接/可执行扩展名/重复条目；打印 zip SHA-256。
@@ -39,7 +43,9 @@ MANIFEST_PATH = SAMPLE_ROOT / "manifest.json"
 
 EXPECTED_ID = "official.sample-overlay-voice"
 EXPECTED_NAME = "语音 HUD"
-EXPECTED_VERSION = "1.0.0"
+EXPECTED_VERSION = "1.1.0"
+EXPECTED_SIDEBAR_ID = "control"
+EXPECTED_SIDEBAR_TITLE = "语音 HUD 控制"
 EXPECTED_ICON = "ui/icon.svg"  # 自定义图标（纯静态 SVG；≤256 KiB）
 EXPECTED_SCOPES: list[str] = []
 EXPECTED_CAPABILITIES = ["notify.send", "hotkey.global"]
@@ -53,7 +59,10 @@ EXPECTED_HOTKEY_ID = "toggle-compact"
 EXPECTED_HOTKEY_DEFAULT = "Ctrl+Alt+Shift+H"
 EXPECTED_PUSH_PREFIX = "Ctrl+Alt+Shift+H"
 EXPECTED_PREF_KEYS = {"compact", "maxMembers", "opacityPercent", "theme", "notifyOnDisconnect"}
-EXPECTED_UI_FILES = ["app.js", "core.js", "icon.svg", "index.html", "styles.css"]
+EXPECTED_UI_FILES = [
+    "app.js", "control.css", "control.html", "control.js",
+    "core.js", "entry.js", "icon.svg", "index.html", "styles.css",
+]
 EXPECTED_CSP = (
     "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; "
     "img-src 'self' data: blob:; font-src 'self' data:; media-src 'self' data: blob:; "
@@ -89,8 +98,7 @@ FORBIDDEN_JS_PATTERNS: list[tuple[str, str]] = [
     (r"\bjavascript\s*:", "javascript: URL"),
     (r"\bBearer\s+[A-Za-z0-9._~+/=-]+", "疑似 Bearer 凭据"),
     (r"\baccess_token\b|\brefresh_token\b", "疑似 token 字段"),
-    (r"window\.ybbubbleHost\.", "直接访问 window.ybbubbleHost.*（应只经 Core）"),
-    (r"\bhost\.(platform|fs|audio|openExternal|dialog|surface)\b", "使用未声明的宿主能力（platform/fs/audio/openExternal/dialog/surface）"),
+    (r"\bhost\.(platform|fs|audio|openExternal|dialog)\b", "使用未声明的宿主能力（platform/fs/audio/openExternal/dialog）"),
     (r"['\"]platform\.(?:me|characters|esi)\.read['\"]", "声称平台 scope（本样例 platformScopes=[]）"),
     (r"['\"]platform\.request['\"]", "调用 platform.request（本样例不访问平台 API）"),
     (r"\bhost\.notify\.(?!send\b)", "notify 下除 send 外的方法"),
@@ -112,6 +120,11 @@ REQUIRED_DOM_IDS = {
     "pref-max-members", "pref-opacity", "opacity-value", "pref-theme", "pref-notify-disconnect",
     "btn-save", "btn-test-notify", "btn-reload-prefs", "settings-status", "notify-status", "sync-note",
 }
+CONTROL_REQUIRED_DOM_IDS = {
+    "control-root", "bridge-badge", "context-info", "context-detail", "btn-open",
+    "btn-focus", "btn-hide", "btn-refresh-context", "action-status", "action-message", "action-detail",
+}
+SAFE_ID_RE = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$")
 
 
 class CheckError(Exception):
@@ -283,10 +296,21 @@ def load_manifest(report: Report) -> tuple[dict[str, object], bytes]:
     ui = manifest.get("ui")
     expect(isinstance(ui, dict) and ui.get("dir") in ("ui", "ui/"), "ui.dir 仅允许 'ui' 或 'ui/'")
 
-    # surfaces：仅 overlay/hud；多开 + 置顶 + 主屏 + 默认点击穿透 + 可切换
+    # surfaces：sidebar（控制面板 control）+ overlay/hud（多开 + 置顶 + 主屏 + 默认点击穿透 + 可切换）
     surfaces = manifest.get("surfaces")
-    expect(isinstance(surfaces, dict) and set(surfaces.keys()) == {"overlay"}, "surfaces 只声明 overlay（本题仅 Overlay HUD）")
+    expect(isinstance(surfaces, dict) and set(surfaces.keys()) == {"sidebar", "overlay"}, "surfaces 必须声明 sidebar 与 overlay 两类")
     if isinstance(surfaces, dict):
+        sidebar_list = surfaces.get("sidebar")
+        expect(isinstance(sidebar_list, list) and len(sidebar_list) == 1, "surfaces.sidebar 必须恰有 1 项（控制面板）")
+        if isinstance(sidebar_list, list) and len(sidebar_list) == 1 and isinstance(sidebar_list[0], dict):
+            sb = sidebar_list[0]
+            sb_id = sb.get("id")
+            expect(isinstance(sb_id, str) and bool(SAFE_ID_RE.match(sb_id)) and ".." not in sb_id and not sb_id.endswith("."), f"sidebar.id 非法：{sb_id!r}")
+            expect(sb_id == EXPECTED_SIDEBAR_ID, f"sidebar id 必须为 {EXPECTED_SIDEBAR_ID!r}")
+            expect(isinstance(sb.get("title"), str) and bool(sb["title"].strip()), "sidebar.title 必须为非空 string")
+            expect(sb.get("title") == EXPECTED_SIDEBAR_TITLE, f"sidebar title 必须为 {EXPECTED_SIDEBAR_TITLE}")
+            expect(set(sb.keys()) == {"id", "title"}, f"sidebar 字段仅允许 id/title（无 entry/尺寸字段），实际：{sorted(sb.keys())}")
+
         overlay_list = surfaces.get("overlay")
         expect(isinstance(overlay_list, list) and len(overlay_list) == 1, "surfaces.overlay 必须恰有 1 项")
         if isinstance(overlay_list, list) and len(overlay_list) == 1 and isinstance(overlay_list[0], dict):
@@ -359,7 +383,7 @@ def load_manifest(report: Report) -> tuple[dict[str, object], bytes]:
     expect(isinstance(manifest.get("minClientVersion"), str) and re.fullmatch(r"\d+\.\d+\.\d+", str(manifest["minClientVersion"])) is not None, "minClientVersion 应为 SemVer")
 
     report.ok(
-        "manifest 字段/枚举/schema 校验通过（id=%s v%s；仅 overlay/hud；scopes=0；capabilities=2；events=4；hotkeys=1；origins=0）"
+        "manifest 字段/枚举/schema 校验通过（id=%s v%s；sidebar/control + overlay/hud；scopes=0；capabilities=2；events=4；hotkeys=1；origins=0）"
         % (manifest.get("id"), manifest.get("version"))
     )
     return manifest, raw
@@ -446,10 +470,10 @@ def check_html(report: Report, manifest: dict[str, object]) -> None:
             report.error(f"script src 必须为本地相对路径：{src!r}")
         elif not (UI_DIR / local_rel_path(src)).is_file():
             report.error(f"script src 指向的文件不存在：{src}")
-    if script_srcs != ["./core.js", "./app.js"]:
-        report.error(f"script 引用应为 ['./core.js', './app.js']（外部脚本、顺序固定），实际 {script_srcs}")
+    if script_srcs != ["./entry.js", "./core.js", "./app.js"]:
+        report.error(f"script 引用应为 ['./entry.js', './core.js', './app.js']（外部脚本、顺序固定），实际 {script_srcs}")
     else:
-        report.ok("脚本均为外部本地文件：./core.js、./app.js（defer；无 inline script / 事件处理器）")
+        report.ok("脚本均为外部本地文件：./entry.js（同步侧栏分流）、./core.js、./app.js（defer；无 inline script / 事件处理器）")
 
     stylesheets = [link.get("href", "") for link in parser.links if link.get("rel", "").lower() == "stylesheet"]
     if stylesheets != ["./styles.css"]:
@@ -500,6 +524,75 @@ def check_html(report: Report, manifest: dict[str, object]) -> None:
         report.ok("HTML 语言/标题/品牌就绪（lang=zh-CN，title=语音 HUD）")
 
 
+def check_control_html(report: Report, manifest: dict[str, object]) -> None:
+    del manifest
+    html_path = UI_DIR / "control.html"
+    html = html_path.read_text(encoding="utf-8")
+    parser = PageParser()
+    parser.feed(html)
+    parser.close()
+
+    csp_values = [m.get("content", "") for m in parser.metas if m.get("http-equiv", "").lower() == "content-security-policy"]
+    if len(csp_values) != 1 or " ".join(csp_values[0].split()) != EXPECTED_CSP:
+        report.error("control.html CSP meta 必须与约定 CSP（无 origins）完全一致")
+    else:
+        report.ok("control.html CSP meta 与约定 CSP 逐项一致")
+    if any(m.get("http-equiv", "").lower() == "refresh" for m in parser.metas):
+        report.error("control.html 不允许 meta refresh")
+    if parser.inline_scripts or parser.events:
+        report.error(f"control.html 存在 inline script/事件处理器：{parser.inline_scripts[:1]} {parser.events[:3]}")
+    for tag in parser.tags:
+        if tag in FORBIDDEN_TAGS:
+            report.error(f"control.html 不允许的标签：<{tag}>")
+
+    bad_buttons = [
+        m.group(0)[:80]
+        for m in re.finditer(r"<button\b[^>]*>", html, re.I)
+        if not re.search(r"\btype\s*=\s*(?:\"button\"|'button'|button\b)", m.group(0), re.I)
+    ]
+    if bad_buttons or re.search(r"<\s*(?:button|input)\b[^>]*\btype\s*=\s*(?:\"submit\"|'submit'|submit\b)", html, re.I):
+        report.error(f"control.html 存在非 type=button 或 submit 按钮：{bad_buttons}")
+    else:
+        report.ok("control.html 所有按钮均为显式 type=button（符合 form-action 'none'）")
+
+    script_srcs = []
+    for script in parser.scripts:
+        src = script.get("src", "")
+        rel = local_rel_path(src) if src else None
+        if not rel or not (UI_DIR / rel).is_file():
+            report.error(f"control.html script src 必须为存在的本地相对文件：{src!r}")
+        script_srcs.append(src)
+    if script_srcs != ["./control.js"]:
+        report.error(f"control.html 应只引用 ['./control.js']，实际 {script_srcs}")
+
+    stylesheets = [link.get("href", "") for link in parser.links if link.get("rel", "").lower() == "stylesheet"]
+    if stylesheets != ["./control.css"] or not (UI_DIR / "control.css").is_file():
+        report.error(f"control.html 应只引用存在的 ./control.css，实际 {stylesheets}")
+
+    for tag, key, value in parser.urls:
+        if local_rel_path(value) is None or not (UI_DIR / str(local_rel_path(value))).is_file():
+            report.error(f"control.html 引用可疑或不存在的本地 URL：<{tag} {key}={value!r}>")
+        if tag == "a":
+            report.error(f"control.html 不允许 <a href>：{value!r}")
+
+    duplicates = [key for key, count in parser.id_counts.items() if count > 1]
+    if duplicates:
+        report.error(f"control.html id 重复：{duplicates}")
+    missing_required = sorted(CONTROL_REQUIRED_DOM_IDS - set(parser.ids))
+    if missing_required:
+        report.error(f"control.html 缺少必需 DOM id：{missing_required}")
+
+    control_js = (UI_DIR / "control.js").read_text(encoding="utf-8")
+    referenced = set(re.findall(r"(?:byId|setText|setTone)\(\s*['\"]([^'\"]+)['\"]", control_js))
+    missing = sorted(referenced - set(parser.ids))
+    if missing:
+        report.error(f"control.js 引用了 control.html 中不存在的 id：{missing}")
+    else:
+        report.ok(f"control.js 引用的 {len(referenced)} 个 DOM id 全部存在于 control.html")
+    if not re.search(r'<html[^>]*lang="zh-CN"', html) or "<title>语音 HUD 控制</title>" not in html:
+        report.error('control.html 应声明 lang="zh-CN" 且 <title>语音 HUD 控制</title>')
+
+
 def strip_comments(text: str) -> str:
     """去掉 JS 块注释/行注释（保守：仅用于远程 URL/能力扫描，避免注释误报；正则不解析字符串，够用）。"""
     text = re.sub(r"/\*.*?\*/", "", text, flags=re.S)
@@ -511,14 +604,19 @@ def check_ui_code(report: Report, manifest: dict[str, object]) -> None:
     if ui_files != EXPECTED_UI_FILES:
         report.error(f"ui/ 下应恰为 {EXPECTED_UI_FILES}，实际 {ui_files}")
     else:
-        report.ok("ui/ 仅 5 个源文件：icon.svg、index.html、styles.css、core.js、app.js（无测试/mock/构建产物）")
+        report.ok("ui/ 源文件清单符合预期（HUD：icon/index/styles/core/app + 控制面板与分流：entry.js/control.html/control.css/control.js）")
 
     js_files = sorted(UI_DIR.glob("*.js"))
     all_js = "\n".join(p.read_text(encoding="utf-8") for p in js_files)
     all_css = "\n".join(p.read_text(encoding="utf-8") for p in UI_DIR.glob("*.css"))
     core_js = (UI_DIR / "core.js").read_text(encoding="utf-8")
     app_js = (UI_DIR / "app.js").read_text(encoding="utf-8")
+    entry_js = (UI_DIR / "entry.js").read_text(encoding="utf-8")
+    control_js_raw = (UI_DIR / "control.js").read_text(encoding="utf-8")
     code_js = strip_comments(all_js)
+    hud_code_js = strip_comments(core_js + "\n" + app_js)
+    control_code_js = strip_comments(control_js_raw)
+    entry_code_js = strip_comments(entry_js)
 
     for pattern, label in FORBIDDEN_JS_PATTERNS:
         for path in js_files:
@@ -539,25 +637,41 @@ def check_ui_code(report: Report, manifest: dict[str, object]) -> None:
     for match in re.finditer(r"url\(\s*['\"]?([^)'\"]+)", clean_css):
         value = match.group(1)
         report.error(f"CSS 中出现 url() 引用（本样例应无外部资源/图片）：{value}")
-    if re.search(r"<img\b", (UI_DIR / "index.html").read_text(encoding="utf-8")):
-        report.error("HTML 不应使用 <img>（本样例无图片资源）")
+    for html_name in ("index.html", "control.html"):
+        if re.search(r"<img\b", (UI_DIR / html_name).read_text(encoding="utf-8")):
+            report.error(f"{html_name} 不应使用 <img>（本样例无图片资源）")
     report.ok("静态资源扫描：JS/CSS 无远程 URL、无 @import、无 url()/图片；字体为系统字体栈")
 
-    # 宿主能力面：仅 events / kv / notify.send / hotkey.* / getContext / log
+    # 宿主能力面：HUD 页仅 events / kv / notify.send / hotkey.* / getContext / log；控制页另用 surface.*
     for capability in (
         "getContext", "events.getContext", "events.subscribe", "events.unsubscribe",
         "kv.get", "kv.set", "kv.onChange", "notify.send", "hotkey.register", "hotkey.unregister", "log",
     ):
         if capability not in core_js:
             report.error(f"core.js 未封装预期桥方法：{capability}")
-    for forbidden in ("platform.request", "host.fs", "host.audio", "host.openExternal", "host.dialog", "host.surface", "host.platform"):
+    for forbidden in ("platform.request", "host.fs", "host.audio", "host.openExternal", "host.dialog", "host.platform"):
         if re.search(r"\b" + re.escape(forbidden), code_js):
             report.error(f"UI 代码使用了未声明/不允许的宿主能力：{forbidden}")
-    if "window.ybbubbleHost." in app_js:
-        report.error("app.js 直接访问 window.ybbubbleHost.*（应只经 Core.detectHost / 桥封装）")
+    if re.search(r"\bhost\.surface\b", hud_code_js):
+        report.error("HUD 页 core.js/app.js 不应直接调用 surface.*（控制入口在侧栏 control.js）")
     if re.search(r"window\.ybbubbleHost\.", strip_comments(app_js)):
         report.error("app.js 直接访问 window.ybbubbleHost.*（应只经 Core）")
-    report.ok("宿主桥使用面：events.getContext/subscribe/unsubscribe、kv.get/set/onChange、notify.send、hotkey.register/unregister、getContext、log（与 manifest 能力/事件对齐）")
+
+    # 控制页 surface.* 调用面核对：只允许 open/focus/close/setUnread，参数键用 type 而非 kind
+    for method in ("open", "focus", "close"):
+        if not re.search(r"\bhost\.surface\." + method + r"\s*\(", control_code_js):
+            report.error(f"control.js 未通过 host.surface.{method}() 控制浮层")
+    used_surface_methods = set(re.findall(r"\bhost\.surface\.([A-Za-z_$][\w$]*)", control_code_js))
+    if not used_surface_methods.issubset({"open", "focus", "close", "setUnread"}):
+        report.error(f"control.js 调用了不存在的 surface 桥方法：{sorted(used_surface_methods)}")
+    if re.search(r"\bkind\s*:", control_code_js):
+        report.error("control.js 出现 kind: 键——surface.* 参数键必须是 type 而不是 kind")
+    for token in ("type: 'overlay'", "id: 'hud'", "instanceId: '1'"):
+        if token not in control_code_js:
+            report.error(f"control.js 的 surface 参数缺少预期字面量 {token}")
+    if "window.location.replace('./control.html')" not in entry_code_js or "window.self !== window.top" not in entry_code_js:
+        report.error("entry.js 必须在 iframe（window.self !== window.top）时跳转到 ./control.html")
+    report.ok("宿主桥使用面：HUD 页用 events/kv/notify/hotkey/getContext/log；控制页用 surface.open/focus/close（type='overlay', id='hud'，close 为隐藏语义）")
 
     # 禁止绕过 KV 的浏览器存储（tests 的 mock 不受此限；只查 ui/）
     for storage in ("localStorage", "sessionStorage", "indexedDB", "document.cookie"):
@@ -702,7 +816,7 @@ def check_zip(report: Report, manifest: dict[str, object], manifest_raw: bytes) 
         if missing:
             report.error(f"zip 缺少源文件：{missing}")
         if not extras and not missing:
-            report.ok("zip 顶层严格允许清单：仅 manifest.json + ui/**（4 个 UI 文件）；README/tools 未入包")
+            report.ok(f"zip 顶层严格允许清单：仅 manifest.json + ui/**（{len(expected_files)} 个 UI 文件）；README/tools 未入包")
 
         total = 0
         for info in infos:
@@ -763,6 +877,7 @@ def main(argv: list[str] | None = None) -> int:
     try:
         manifest, manifest_raw = load_manifest(report)
         check_html(report, manifest)
+        check_control_html(report, manifest)
         check_ui_code(report, manifest)
         check_icon(report)
         if report.zip_path is not None:
